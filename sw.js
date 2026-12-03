@@ -1,8 +1,9 @@
 /* SoonNote — Service Worker (오프라인 지원)
    v6.1 수정: HTML은 네트워크 우선(network-first) → 새 버전 배포 시 즉시 반영.
    나머지 정적 파일만 캐시 우선(cache-first).
-   v8.3: preview typography and home overflow menu; cache version raised to retire prior assets. */
-const VERSION = "8.3";
+   v9.0: home filters, Vault category-count summary, reauthentication, and backup snapshot fixes.
+   Cache version raised to retire the prior v8.3 assets. */
+const VERSION = "9.0";
 const CACHE = 'SoonNote-v' + VERSION;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',

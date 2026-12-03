@@ -1,8 +1,16 @@
 <!DOCTYPE html>
 <!--
 ═══════════════════════════════════════════════════════════════
-  SoonNote  —  V8.3
+  SoonNote  —  V9.0
   (V6.0 → ... → V6.6 → V6.7 → V6.7.1)
+
+  V9.0 changes  (2026-12-01)
+   1. Added home All notes / Recent / Checklists filters and sort choices (Color, Last edited, Created, Title, Manual).
+   2. Folder hub sort is Recent activity (latest contained-note edit, empty-folder creation fallback), Color, or Title; folder-detail notes sort by Recent, Color, or Title.
+   3. Strengthened selected-note emphasis; added four per-note Vault categories with locked counts only.
+   4. Removed persisted Vault key sessions; reload/restart now requires the password again.
+   5. Split the Vault PBKDF2 verifier and AES key derivation; upgrade old envelopes only after successful authentication.
+   6. Fixed backup quota pruning and autosnapshot change detection for notes, folders, photo references, and Vault ciphertext.
 
   V8.3 changes  (2026-09-12)
    1. Fixed the note-card content preview weight at 550.
@@ -142,9 +150,9 @@
       '제목 없음' (No title) instead of an empty string.
 
   V7.5.3 changes  (2026-09)  ← user-feedback round 4 (4 items)
-   1. Vault warm session now survives page reload / app restart until the auto-lock
-      deadline (sk.vault.session, key verified by AES-GCM before adoption). The
-      timeout remains the only password boundary.
+   1. Historical v7.5.3 behavior: a raw-key warm session survived reload/restart.
+      This was removed in v9.0; no Vault key is persisted and reload/restart asks
+      for the password again. The auto-lock timer still applies within an open page.
    2. Selection checkbox shrunk to 50%; folder-detail (normal + Vault) notes get the
       same long-press selection + Delete; folder-tile long-press rename removed.
    3. Folder-detail title tap opens an inline rename box at the title position
@@ -154,8 +162,8 @@
 
   V7.5.2 changes  (2026-09)  ← user-feedback round 3
    1. Folder Back: deterministic one-layer-per-press slot model (Folder & Vault Folder).
-   2. Vault warm session: auto-lock timeout is the only lock boundary (pagehide no
-      longer wipes the key; deadline re-checked on foreground/bfcache/re-entry).
+   2. Historical warm-session behavior was superseded in v9.0: pagehide/reload/restart
+      now requires password reauthentication; auto-lock remains active in the open page.
    3. Note font weight: 4 stages → 3 stages (Light removed, fwVer=3 migration).
    4. Global font weight for all notes; ⋮ menu boxes close on background tap.
 
@@ -299,7 +307,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-+pA6Wd9QRkx8LshoOfEG3oUUJlMIwxMshxK8fs9uhW0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-DQPwWA2xU8uHjcThY3Pd+V5b7iBXorNOUW+6PY6O8I0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -730,6 +738,18 @@ html[data-theme="dark"] #folderBar .pinrow{background:linear-gradient(to right,r
 
 /* ── 노트 목록 (각진 박스, 간격 없음, 1px 메쉬 유지) ── */
 main{order:1;flex:1;padding:0;max-width:1000px;width:100%;margin:0 auto;overflow-y:auto;min-height:0}   /* (요청1) flex에서 화면 밖으로 커지지 않도록 min-height:0 */
+#homeIntro{padding:9px 2mm 2mm;color:var(--text)}
+.home-eyebrow{font-size:.62em;font-weight:750;letter-spacing:.04em;color:var(--sub);margin:0 1px .12em}
+.home-heading{font-size:1.2em;line-height:1.15;font-weight:850;letter-spacing:-.035em;margin:0 1px .18em}
+.home-subtitle{font-size:.68em;line-height:1.4;color:var(--sub);margin:0 1px .55em}
+.home-filter-sort-row{display:flex;align-items:center;gap:.34em;min-width:0}
+.home-filter-row{display:flex;align-items:center;gap:.34em;overflow-x:auto;scrollbar-width:none;padding:0 1px .12em;flex:1;min-width:0}
+.home-filter-row::-webkit-scrollbar{display:none}
+.home-filter-chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:99px;padding:.34em .78em;font-size:.64em;font-weight:750;white-space:nowrap;min-height:2.05em}
+#homeSortSelect{flex:none;max-width:7.6em;min-height:2.05em;padding:.32em .62em;border-radius:99px;background:var(--card);font-size:.62em;font-weight:750;white-space:nowrap;color:var(--sub)}
+#homeSortSelect:disabled{opacity:.62}
+.home-filter-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#4a332e}
+html[data-theme="dark"] .home-filter-chip[aria-pressed="true"]{color:#211b19}
 #grid{
   display:grid;grid-template-columns:repeat(var(--cols,2),1fr);
   gap:1mm;padding:1mm             /* (요청3) 박스 사이 1mm 간격 */
@@ -756,7 +776,8 @@ main{order:1;flex:1;padding:0;max-width:1000px;width:100%;margin:0 auto;overflow
 }
 .note:active{transform:scale(.97)}
 .note.longpress-pending{transform:scale(.985);filter:brightness(.97);outline:2px solid var(--accent2);outline-offset:-2px;transition:transform .12s ease-out,filter .12s ease-out,outline-color .12s ease-out}
-.note.sel{outline:3px solid var(--accent);outline-offset:-3px}
+.note.sel{outline:2px solid var(--accent2);outline-offset:-2px;filter:brightness(.86);transform:scale(.98)}
+html[data-theme="dark"] .note.sel{filter:brightness(.90)}
 .note .thead{
   background:var(--tc,var(--chip));   /* (요구16) 제목줄 진한 2톤 */
   padding:.14em .5em;display:flex;align-items:center;gap:.3em;min-height:0
@@ -962,6 +983,11 @@ html[data-theme="dark"] .fh-folder{background:var(--fcbg,#3a302d);border-color:#
 #fsMoveConfirm:disabled{opacity:.48}
 .fh-note-copy,.fh-trash-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1em}.fh-note-title,.fh-trash-title{font-size:.79em;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fh-note-meta,.fh-trash-meta{font-size:.6em;color:var(--sub);font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fh-trash-row .btn{font-size:.63em;padding:.4em .5em;min-height:2.15em;white-space:nowrap}
+#fdSortRow{display:flex;align-items:center;gap:.34em;padding:.1em 0 .4em;overflow-x:auto;scrollbar-width:none}
+#fdSortRow::-webkit-scrollbar{display:none}
+.fd-sort-chip{flex:none;min-height:2.05em;padding:.32em .72em;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--sub);font-size:.64em;font-weight:750;white-space:nowrap}
+.fd-sort-chip[aria-pressed="true"]{background:#4f7967;border-color:#4f7967;color:#fff}
+#folderOverlay.vault-folder .fd-sort-chip[aria-pressed="true"]{background:#9a6467;border-color:#9a6467}
 #folderDetailGrid{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:1mm;align-content:start}
 #folderDetailGrid.folder-note-list{display:flex;flex-direction:column;gap:1mm}#folderDetailGrid.folder-note-titles{display:flex;flex-direction:column;gap:1mm}
 #folderDetailGrid.folder-note-list .note,#folderDetailGrid.folder-note-titles .note{aspect-ratio:auto}
@@ -1359,12 +1385,26 @@ input[type=password]{letter-spacing:.18em;   /* (v7.10.4) 점 간격 축소(.55�
    하얀 박스 안에 "암호입력" 글자 + 그 아래 큰 입력칸(안은 비움) + 확인 버튼 하나만 */
 #remindOverlay{z-index:90}   /* (v7.5.8 요청3) 편집기(z55) 위에 떠야 알림 설정이 보인다 */
 #vGate{align-items:center;justify-content:center;background:rgba(15,16,20,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-#vGate .vgateCard{border-radius:20px;max-width:300px;width:calc(100% - 2.6em);background:#fff;
-  padding:1.3em 1.2em 1.15em;text-align:center;position:relative;color:#111;
-  box-shadow:0 18px 60px rgba(0,0,0,.4);animation:vpop .22s ease-out}   /* (v7.8.7 ③) */
+#vGate .vgateCard{border-radius:20px;max-width:420px;width:calc(100% - 1.8em);max-height:calc(100vh - 2em - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#fff;
+  padding:1.05em 1.1em 1em;text-align:center;position:relative;color:#111;
+  box-shadow:0 18px 60px rgba(0,0,0,.4);animation:vpop .22s ease-out}   /* (v9.0) locked category summary + compact gate */
 #vGate .vgateIco{width:60px;height:60px;border-radius:50%;background:#eaf1ec;color:#4f7a5c;margin:0 auto .8em;display:flex;align-items:center;justify-content:center}
 #vGate .vgateIco svg{width:30px;height:30px}
-#vGate .vgateSub{font-size:.72em;color:#6b6f75;margin:0 0 1.1em;line-height:1.4;word-break:keep-all}
+#vGate .vgateSub{font-size:.72em;color:#6b6f75;margin:0 0 .65em;line-height:1.4;word-break:keep-all}
+#vGate .vgateSummary{text-align:left;margin:.35em 0 .7em}
+#vGate .vgateSummaryHead{font-size:.78em;font-weight:850;margin:0 1px .35em;color:inherit}
+#vGate .vault-locked-cats{display:grid;grid-template-columns:1fr 1fr;gap:.34em}
+#vGate .vcat-card{display:flex;align-items:center;gap:.35em;min-height:2.6em;padding:.32em .42em;border:1px solid #ece8e2;border-radius:11px;background:#fff;min-width:0}
+#vGate .vcat-card.identity{background:#f3eff7;border-color:#e5ddee}
+#vGate .vcat-card.insurance{background:#eef4f1;border-color:#dce9e2}
+#vGate .vcat-card.vehicle{background:#f6f1e6;border-color:#eee3c9}
+#vGate .vcat-card.other{background:#eef2f6;border-color:#e0e7ed}
+#vGate .vcat-icon{width:1.5em;height:1.5em;border-radius:7px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.72);color:#6b6280}
+#vGate .vcat-icon svg{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#vGate .vcat-title{font-size:20px;line-height:1;letter-spacing:-.055em;font-weight:800;flex:1;min-width:0;white-space:nowrap}
+#vGate .vcat-count{font-size:.62em;line-height:1;font-weight:750;color:#79746e;white-space:nowrap}
+#vGate .vgateMetaNotice,#vGate .vgateMigrationNotice{font-size:.56em;line-height:1.4;margin:.5em 1px 0;text-align:left;color:#77716a}
+#vGate .vgateMigrationNotice{padding:.38em .48em;border-radius:8px;background:#f4f1f7;color:#665d78}
 #vGate .vgateField{position:relative;margin:0 0 .45em}
 #vGate .vgateEye{position:absolute;right:.7em;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;background:none;padding:0;color:#333;opacity:.6;cursor:pointer}
 #vGate .vgateEye svg{width:22px;height:22px}
@@ -1377,6 +1417,13 @@ input[type=password]{letter-spacing:.18em;   /* (v7.10.4) 점 간격 축소(.55�
 html[data-theme="dark"] #vGate .vgateCard{background:#1e2024;color:#f1f1f1}
 html[data-theme="dark"] #vGate .vgateIco{background:#2b3a30;color:#9cc3a6}
 html[data-theme="dark"] #vGate .vgateSub{color:#a7abb1}
+html[data-theme="dark"] #vGate .vcat-card{background:#26282e;border-color:#3c3e44}
+html[data-theme="dark"] #vGate .vcat-card.identity{background:#302b37;border-color:#46404f}
+html[data-theme="dark"] #vGate .vcat-card.insurance{background:#28332f;border-color:#3d4944}
+html[data-theme="dark"] #vGate .vcat-card.vehicle{background:#353127;border-color:#4a4434}
+html[data-theme="dark"] #vGate .vcat-card.other{background:#293139;border-color:#3d4852}
+html[data-theme="dark"] #vGate .vcat-count,html[data-theme="dark"] #vGate .vgateMetaNotice{color:#a7abb1}
+html[data-theme="dark"] #vGate .vgateMigrationNotice{background:#302b37;color:#c5b8d5}
 html[data-theme="dark"] #vGate .vpass{background:#2a2d32;border-color:#3a3e45;color:#fff}
 html[data-theme="dark"] #vGate .vgateEye{color:#ddd}
 html[data-theme="dark"] #vGate .vgateNote{color:#7f848b}
@@ -1572,6 +1619,22 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 </div>
 
 <main>
+  <section id="homeIntro" class="hidden" aria-label="Notes home">
+    <div class="home-eyebrow" id="homeEyebrow">Today’s notes</div>
+    <h1 class="home-heading" id="homeHeading">Notes</h1>
+    <p class="home-subtitle" id="homeSubtitle">Capture thoughts as they come, and find them when you need them.</p>
+    <div class="home-filter-sort-row">
+      <div class="home-filter-row" id="homeFilters" role="group" aria-label="Filter notes">
+        <button class="home-filter-chip" type="button" data-home-filter="all" aria-pressed="true">All notes</button>
+        <button class="home-filter-chip" type="button" data-home-filter="recent" aria-pressed="false">Recent</button>
+        <button class="home-filter-chip" type="button" data-home-filter="checklist" aria-pressed="false">Checklists</button>
+      </div>
+      <select id="homeSortSelect" aria-label="Sort notes" title="Sort notes">
+        <option value="color">Color</option><option value="updated">Last edited</option>
+        <option value="created">Date created</option><option value="title">Title</option><option value="manual">Manual</option>
+      </select>
+    </div>
+  </section>
   <div id="grid"></div>
   <div id="emptyMsg" class="empty hidden"></div>
 </main>
@@ -1754,7 +1817,7 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
         <select id="stTheme"><option value="auto" data-i18n="auto">Auto</option><option value="light" data-i18n="light">Light</option><option value="dark" data-i18n="dark">Dark</option></select>
       </div>
       <div class="setrow"><label id="stStartLbl">첫 화면</label>
-        <select id="stStart"><option value="all">전체</option><option value="notes">노트</option><option value="folders">폴더</option></select>
+        <select id="stStart"><option value="all">전체</option><option value="notes">노트</option><option value="folders">폴더</option><option value="recent">최근</option><option value="checklist">체크리스트</option></select>
       </div>
       <div class="setrow"><label data-i18n="default_view">Default view</label>
         <select id="stView"><option value="grid" data-i18n="grid">Grid</option><option value="list" data-i18n="list">List</option><option value="titles" data-i18n="titles">Titles only</option></select>
@@ -1851,7 +1914,7 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
     </div>
     <div class="appver">
       <div id="stAppName" style="font-size:1.05em;letter-spacing:.02em">SoonNote</div>
-      <div id="stVersion">v7.11.17</div>
+      <div id="stVersion">v9.0</div>
     </div>
     <div class="setsec update-card" id="stUpdateNotice">
       <span id="stUpdateStatus" class="hidden" role="status" aria-live="polite" data-i18n="update_available">A new update is ready.</span>
@@ -1892,6 +1955,7 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
         </div>
         <div class="vault-unlocked hidden" id="fdVaultStatus"><svg viewBox="0 0 24 24" width="1.6em" height="1.6em" aria-hidden="true"><rect x="3.5" y="10.5" width="14" height="10.5" rx="2.2" fill="#f4b942" stroke="#6b4a12" stroke-width="1.4"/><path d="M14.5 10.5V7.2a4.3 4.3 0 0 1 8.6 0v1.1" fill="none" stroke="#6b4a12" stroke-width="2" stroke-linecap="round"/><circle cx="10.5" cy="15.2" r="1.5" fill="#6b4a12"/><rect x="9.8" y="15.6" width="1.4" height="3" rx=".6" fill="#6b4a12"/></svg><b>Vault Unlocked</b></div>
         <div class="fh-tools hidden" id="fdSearchRow"><input type="search" id="fdSearch" placeholder="Search this folder" autocomplete="off"><button class="iconbtn" id="fdSearchClose" title="Close search">✕</button></div>
+        <div id="fdSortRow" class="fd-sort-row" role="group" aria-label="Sort notes in this folder"></div>
         <div class="fh-more hidden" id="fdViewMenu" role="menu"></div>
         <div class="fh-more hidden" id="fdMoreMenu" role="menu"></div>
         <div id="folderDetailGrid"></div>
@@ -1939,6 +2003,17 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
     <div class="vgateIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg></div>
     <div class="vgateTitle">Vault</div>
     <div class="vgateSub" data-i18n="gate_sub">Your private notes are encrypted on this device.</div>
+    <section class="vgateSummary" id="vGateSummary" aria-label="Vault category counts">
+      <div class="vgateSummaryHead" id="vGateSummaryHead">My documents</div>
+      <div class="vault-locked-cats" id="vGateCategoryGrid">
+        <div class="vcat-card identity"><span class="vcat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M6.5 15c.6-1.5 1.5-2.2 2.5-2.2s1.9.7 2.5 2.2M14 9h4M14 12h4M14 15h3"/></svg></span><span class="vcat-title" id="vGateCatIdentity">Identity</span><span class="vcat-count" id="vGateCountIdentity">—</span></div>
+        <div class="vcat-card insurance"><span class="vcat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.7 4 4 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/><path d="M12 10v5M9.5 12.5h5"/></svg></span><span class="vcat-title" id="vGateCatInsurance">Insurance</span><span class="vcat-count" id="vGateCountInsurance">—</span></div>
+        <div class="vcat-card vehicle"><span class="vcat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 11 1.5-4.2A2.4 2.4 0 0 1 8.8 5h6.4a2.4 2.4 0 0 1 2.3 1.8L19 11M4 11h16v6H4zM6.5 17v2M17.5 17v2M6.5 14h.1M17.4 14h.1"/></svg></span><span class="vcat-title" id="vGateCatVehicle">Vehicle</span><span class="vcat-count" id="vGateCountVehicle">—</span></div>
+        <div class="vcat-card other"><span class="vcat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 7.5V6.2A1.7 1.7 0 0 1 5.2 4.5h4l2 2h7.6a1.7 1.7 0 0 1 1.7 1.7v9.6a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z"/></svg></span><span class="vcat-title" id="vGateCatOther">Other</span><span class="vcat-count" id="vGateCountOther">—</span></div>
+      </div>
+      <p class="vgateMetaNotice" id="vGateMetaNotice">Counts remain visible while locked. Anyone inspecting this device’s app storage can see them; titles, note text, folder names and photo links are not stored in this metadata.</p>
+      <p class="vgateMigrationNotice hidden" id="vGateMigrationNotice">Existing Vault items are classified as Other and counted after the first successful unlock. Existing folders and IDs are preserved.</p>
+    </section>
     <div class="vgateField">
       <div class="vpass" id="vGatePass" role="password" contenteditable="plaintext-only" data-ph="Password" data-i18n-ph="gate_title" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Vault password"></div>   <!-- (v7.5.6 요청1) contenteditable 마스킹 입력 — 브라우저(구글) 저장된 비밀번호 자동완성 대상 아님 -->
       <button type="button" class="vgateEye" id="vGateEye" aria-label="Show password" aria-pressed="false"><svg class="eyeOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eyeOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a3 3 0 0 0 4.2 4.2"/><path d="M9.9 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1"/><path d="M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1"/></svg></button>
@@ -1986,7 +2061,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.3';
+const APP_VER='9.0';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -2923,7 +2998,7 @@ function isDark(){const t=curSettings().theme;return t==='dark'||(t==='auto'&&ma
 
 let S={notes:[],folders:[],settings:{}};
 let ui={folder:'',nofolder:false,view:null,search:'',trash:false,editingId:null,pickingPhoto:0,
-        edEdit:false, selMode:false, selected:new Set(), vault:false};
+        edEdit:false, selMode:false, selected:new Set(), vault:false,homeFilter:'all'};
 
 /* (요구10) 현재 활성 컬렉션: 보관 모드면 VLT.notes, 아니면 일반 S.notes */
 function NOTES(){ return ui.vault ? VLT.notes : S.notes; }
@@ -2961,10 +3036,12 @@ const FONT_WEIGHTS={n:'500',b:'700',x:'900'};   /* (v7.8.0) 보통=500(이전 �
 /* (v6.7) fontLs(자간, px) · fontLh(줄간격) 추가. 기본값은 V6.6과 똑같이 보이는 값 */
 /* (v6.8 STEP2) favA/favB = 하단바에 고정해 두는 즐겨찾기 폴더 ID 2개.
    폴더 데이터에는 손대지 않는다. 예전 설정에 이 값이 없으면 아래 기본값('')이 자동으로 채워진다. */
-const DEF={theme:'auto',view:'grid',sort:'color',font:'14',fontWeight:'n',fontLs:'0',fontLh:'1.25',box:'3',fldCols:'3',folderView:'grid-m',folderSort:'name',folderBox:'3',folderNoteView:'grid',folderNoteSort:'color',folderNoteBox:'2',vaultAutoLock:'5',rule:'none',defColor:0,sbUrl:'',sbKey:'',lastSync:0,lastPull:0,pinHash:null,pinSalt:null,lang:'auto',favA:'',favB:'',folderDeletes:[]};
+function validStartScreen(v){return ['all','notes','folders','recent','checklist'].includes(String(v))}
+const DEF={theme:'auto',view:'grid',sort:'color',font:'14',fontWeight:'n',fontLs:'0',fontLh:'1.25',box:'3',fldCols:'3',folderView:'grid-m',folderSort:'name',folderBox:'3',folderNoteView:'grid',folderNoteSort:'color',folderNoteBox:'2',vaultAutoLock:'5',rule:'none',defColor:0,sbUrl:'',sbKey:'',lastSync:0,lastPull:0,pinHash:null,pinSalt:null,lang:'auto',favA:'',favB:'',folderDeletes:[],startScreen:'notes'};
 /* (요청6) Vault 전용 설정 기본값 — 일반 노트 설정과 별도로 저장됨 */
 const VAULT_DEF={theme:'auto',view:'grid',sort:'color',font:'14',fontWeight:'n',fontLs:'0',fontLh:'1.25',box:'3',fldCols:'3',folderView:'grid-m',folderSort:'name',folderBox:'3',folderNoteView:'grid',folderNoteSort:'color',folderNoteBox:'2',vaultAutoLock:'5',rule:'none',defColor:0};
 function load(){
+  let folderSortMigrated=false;
   /* v2.x → v3 자동 마이그레이션 */
   try{
     if(!STORE.getItem(LS.notes)&&STORE.getItem('cn.notes')){
@@ -3018,10 +3095,12 @@ function load(){
   if(!['1','2','3','4'].includes(String(S.settings.box)))S.settings.box='3';
   if(!['1','2','3','4','5','6','7'].includes(String(S.settings.fldCols)))S.settings.fldCols=S.settings.box;
   if(!['grid-s','grid-m','grid-l','list','titles'].includes(String(S.settings.folderView)))S.settings.folderView='grid-m';
-  if(!['name','recent','count','color'].includes(String(S.settings.folderSort)))S.settings.folderSort='name';
+  if(String(S.settings.folderSort)==='count'){S.settings.folderSort='recent';folderSortMigrated=true;}
+  if(!['name','recent','color'].includes(String(S.settings.folderSort)))S.settings.folderSort='name';
+  if(!validStartScreen(S.settings.startScreen))S.settings.startScreen='notes';
   if(!['1','2','3','4'].includes(String(S.settings.folderBox)))S.settings.folderBox='3';
   if(!['grid','list','titles'].includes(String(S.settings.folderNoteView)))S.settings.folderNoteView='grid';
-  if(!['color','updated','created','title','manual'].includes(String(S.settings.folderNoteSort)))S.settings.folderNoteSort='color';
+  if(!['color','updated','recent','created','title','manual'].includes(String(S.settings.folderNoteSort)))S.settings.folderNoteSort='color';
   S.settings.folderNoteBox=String(S.settings.box);   /* (v7.8.3) 폴더 안 개수 = 공통 개수 */
   if(!['1','5','15','30'].includes(String(S.settings.vaultAutoLock)))S.settings.vaultAutoLock='5';
   if(!Array.isArray(S.settings.folderDeletes))S.settings.folderDeletes=[];
@@ -3042,6 +3121,7 @@ function load(){
     S.settings.fmtVer=1;
     if(ch) save();
   }
+  if(folderSortMigrated){try{STORE.setItem(LS.settings,JSON.stringify(S.settings));}catch(_){}}
 }
 /* (v6.9) T창이 걸었던 인라인 font-size / line-height 만 지운다.
    font-weight 는 건드리지 않는다 - B(볼드)가 style로 만든 굵게까지 지우면 안 되기 때문. */
@@ -3071,12 +3151,12 @@ function save(){
   }catch(err){
     console.error('save failed',err);
     /* 1차 자동 복구: 오래된 자동 백업부터 지우고 재시도 */
-    if(pruneBackups(1)){
+    if(pruneOldestBackups(1)){
       try{
         STORE.setItem(LS.notes,JSON.stringify(S.notes));
         STORE.setItem(LS.folders,JSON.stringify(S.folders));
         STORE.setItem(LS.settings,JSON.stringify(S.settings));
-        return true;
+        scheduleAutoSnap();return true;
       }catch(e2){}
     }
     const now=Date.now();
@@ -3088,13 +3168,14 @@ function save(){
     return false;
   }
 }
-/* 저장 공간 확보: 오래된 백업 n개 삭제 (성공하면 true) */
-function pruneBackups(n){
+/* Quota recovery: remove the requested number of oldest local backups. */
+function pruneOldestBackups(n){
   try{
     const list=JSON.parse(STORE.getItem('sk.backups')||'[]');
-    if(!list.length)return false;
-    list.sort((a,b)=>(a.at||0)-(b.at||0));
-    list.splice(0,Math.max(1,n||1));
+    if(!Array.isArray(list)||!list.length)return false;
+    list.sort((a,b)=>(Number(a&&a.at)||0)-(Number(b&&b.at)||0));
+    list.splice(0,Math.min(list.length,Math.max(1,parseInt(n,10)||1)));
+    list.sort((a,b)=>(Number(b&&b.at)||0)-(Number(a&&a.at)||0));   /* keep newest-first for trimBackupHistory() */
     STORE.setItem('sk.backups',JSON.stringify(list));
     return true;
   }catch(e){return false}
@@ -3353,9 +3434,42 @@ function dlg(msg,opt={}){
    구버전 해시(sha256)로 저장된 사용자는 첫 로그인 성공 시 자동으로 새 방식으로 올린다. */
 const VFOLDER_SVG='<svg class="vfold" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2h8A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" fill="#e9b44c" stroke="#8a6a2a" stroke-width="1.2"/><text x="12" y="16.6" text-anchor="middle" font-size="8.5" font-weight="900" fill="#4a2323" font-family="sans-serif">V</text></svg>';   /* (v7.9.2) Vault 폴더 아이콘 */
 const PBKDF2_ITER=210000;
+const VAULT_CATEGORIES=['identity','insurance','vehicle','other'];
+const VAULT_CATEGORY_COUNTS_KEY='sk.vault.categoryCounts';
+const EMPTY_VAULT_COUNTS={identity:0,insurance:0,vehicle:0,other:0};
 function randB64(n){ return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))); }
 function b64ToBuf(b){ return Uint8Array.from(atob(b),c=>c.charCodeAt(0)); }
-async function b64ToKey(b){ return crypto.subtle.importKey('raw',b64ToBuf(b),{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }   /* (v7.5.3 요청1) */
+function hexBytes(bytes){return [...bytes].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function authUsesSplitKdf(auth){return !!(auth&&Number(auth.v)>=2&&auth.kdf==='PBKDF2-SHA256-SPLIT'&&typeof auth.salt==='string'&&typeof auth.hash==='string')}
+function validVaultCategoryCounts(raw){return !!(raw&&typeof raw==='object'&&!Array.isArray(raw)&&VAULT_CATEGORIES.every(k=>Number.isSafeInteger(raw[k])&&raw[k]>=0))}
+function sanitizeVaultCategoryCounts(raw){return validVaultCategoryCounts(raw)?{identity:raw.identity,insurance:raw.insurance,vehicle:raw.vehicle,other:raw.other}:null}
+function readVaultCategoryCounts(){try{const raw=STORE.getItem(VAULT_CATEGORY_COUNTS_KEY);if(!raw)return null;let parsed;try{parsed=JSON.parse(raw)}catch(_){STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY);return null}const clean=sanitizeVaultCategoryCounts(parsed);if(!clean)STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY);return clean}catch(_){try{STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY)}catch(__){}return null}}
+function writeVaultCategoryCounts(counts){const clean=sanitizeVaultCategoryCounts(counts);if(!clean)return false;try{STORE.setItem(VAULT_CATEGORY_COUNTS_KEY,JSON.stringify(clean));return true}catch(_){return false}}
+function vaultCategoryCounts(notes){
+  const out={identity:0,insurance:0,vehicle:0,other:0};
+  (Array.isArray(notes)?notes:[]).forEach(n=>{if(!n||n.deleted)return;const k=VAULT_CATEGORIES.includes(n.category)?n.category:'other';out[k]++;});
+  return out;
+}
+function vaultCountsEqual(a,b){return validVaultCategoryCounts(a)&&validVaultCategoryCounts(b)&&VAULT_CATEGORIES.every(k=>a[k]===b[k])}
+function normalizeVaultNoteCategories(notes){
+  const aliases={'신분증':'identity','보험':'insurance','차량':'vehicle','기타':'other'};let changed=false;
+  (Array.isArray(notes)?notes:[]).forEach(n=>{if(!n||typeof n!=='object')return;const old=n.category,next=VAULT_CATEGORIES.includes(old)?old:(aliases[old]||'other');if(old!==next){n.category=next;changed=true;}});
+  return changed;
+}
+function migrateVaultFolderSort(settings){if(!settings||typeof settings!=='object')return false;const v=String(settings.folderSort||'name');if(v==='count'){settings.folderSort='recent';return true;}if(!['name','recent','color'].includes(v)){settings.folderSort='name';return true;}return false}
+function vaultCategoryLabel(id){return ({identity:L('신분증','Identity'),insurance:L('보험','Insurance'),vehicle:L('차량','Vehicle'),other:L('기타','Other')})[id]||L('기타','Other')}
+function renderVaultGateSummary(){
+  const head=$('#vGateSummaryHead');if(head)head.textContent=L('내 문서','My documents');
+  const hasStoredVault=!!STORE.getItem('sk.vault');
+  const counts=VLT.categoryCounts||(!hasStoredVault?EMPTY_VAULT_COUNTS:null);
+  [['identity','Identity'],['insurance','Insurance'],['vehicle','Vehicle'],['other','Other']].forEach(([id])=>{
+    const label=$('#vGateCat'+id[0].toUpperCase()+id.slice(1)),count=$('#vGateCount'+id[0].toUpperCase()+id.slice(1));
+    if(label)label.textContent=vaultCategoryLabel(id);
+    if(count)count.textContent=counts?L(String(counts[id])+'개',String(counts[id])):'—';
+  });
+  const notice=$('#vGateMetaNotice');if(notice)notice.textContent=L('잠금 중에도 분류별 개수는 보입니다. 기기 저장소를 검사하면 이 개수를 확인할 수 있습니다. Vault 백업 파일에는 개수를 넣지 않습니다. 제목·본문·폴더명·사진 URI는 메타데이터에 저장하지 않습니다.','Category counts remain visible while locked. Anyone inspecting this device’s app storage can see them. Vault backup files omit the counts. Titles, note text, folder names and photo links are not stored in this metadata.');
+  const migration=$('#vGateMigrationNotice');if(migration){const show=!counts&&hasStoredVault;migration.classList.toggle('hidden',!show);if(show)migration.textContent=L('기존 Vault는 처음 올바르게 잠금 해제한 뒤 분류별 개수를 계산합니다. 분류가 없는 기존 노트는 기타로 분류하고, 기존 폴더 구조와 ID는 유지합니다.','Existing Vault counts are calculated after the first successful unlock. Notes without a category are assigned Other; existing folder structure and IDs are preserved.');}
+}
 async function pbkdf2Bits(pin,saltB64,bits){
   const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits','deriveKey']);
   return crypto.subtle.deriveBits(
@@ -3363,9 +3477,28 @@ async function pbkdf2Bits(pin,saltB64,bits){
 }
 async function pinHash(pin,saltB64){
   const bits=await pbkdf2Bits(pin,saltB64,256);
-  return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  return hexBytes(new Uint8Array(bits));
 }
-/* 본문 암호화용 AES-GCM 키 */
+/* v9.0: derive 512 PBKDF2 bits and split them into independent verifier and AES-key halves. */
+async function deriveVaultMaterial(pin,saltB64){
+  const bits=new Uint8Array(await pbkdf2Bits(pin,saltB64,512));
+  const verifier=hexBytes(bits.subarray(0,32));
+  const aesBytes=bits.slice(32,64);
+  const key=await crypto.subtle.importKey('raw',aesBytes,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  aesBytes.fill(0);bits.fill(0);
+  return{verifier,key};
+}
+async function verifyVaultPassword(pin,auth,format){
+  if(!auth||typeof auth.salt!=='string'||typeof auth.hash!=='string')return null;
+  const split=authUsesSplitKdf(auth);
+  if(Number(format)>=3&&!split)return null;
+  if(split){const material=await deriveVaultMaterial(pin,auth.salt);return eqConst(material.verifier,auth.hash)?{key:material.key,needsUpgrade:false}:null;}
+  const legacyHash=await pinHash(pin,auth.salt);
+  if(!eqConst(legacyHash,auth.hash))return null;
+  const key=await pinKey(pin,auth.salt);
+  return{key,needsUpgrade:true};
+}
+/* Legacy v8.3 AES key derivation; used only to verify/decrypt an old envelope before re-encryption. */
 async function pinKey(pin,saltB64){
   const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey(
@@ -3416,6 +3549,7 @@ function applyPrefs(){
 function visibleNotes(){
   let arr=NOTES().filter(n=>ui.trash?!!n.deleted:!n.deleted);
   const q=ui.search.trim().toLowerCase();
+  const homeContext=!ui.vault&&!ui.trash&&!ui.folder;
   /* (요청3) Vault에서도 폴더 필터 동일 적용 (폴더명은 일반/보관 공용)
      (v6.8 STEP1) 검색어를 입력하면 폴더 필터를 잠시 건너뛰고 '지금 보고 있는 묶음 전체'에서 찾는다.
        · 휴지통 ↔ 일반 경계는 위 filter가, 일반 ↔ 보관함 경계는 NOTES()가 그대로 지킨다.
@@ -3423,6 +3557,11 @@ function visibleNotes(){
   if(!ui.trash&&!q&&ui.nofolder)arr=arr.filter(n=>!n.folder);
   else if(!ui.trash&&!q&&ui.folder)arr=arr.filter(n=>n.folder===ui.folder);
   if(q)arr=arr.filter(n=>(n.title||'').toLowerCase().includes(q)||plain(n.content).toLowerCase().includes(q)||(n.items||[]).some(i=>(i.text||'').toLowerCase().includes(q)));
+  if(homeContext&&ui.homeFilter==='checklist')arr=arr.filter(n=>n.type==='check');
+  if(homeContext&&ui.homeFilter==='recent'){
+    arr.sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0)||(Number(b.createdAt)||0)-(Number(a.createdAt)||0)||String(a.id||'').localeCompare(String(b.id||'')));
+    return arr;
+  }
   const sort=curSettings().sort;
   arr.sort((a,b)=>{
     if(ui.trash)return b.updatedAt-a.updatedAt;
@@ -3435,6 +3574,15 @@ function visibleNotes(){
   });
   return arr;
 }
+$('#homeFilters').addEventListener('click',e=>{
+  const b=e.target&&e.target.closest&&e.target.closest('[data-home-filter]');
+  if(!b)return;const v=b.dataset.homeFilter;if(!['all','recent','checklist'].includes(v))return;
+  ui.homeFilter=v;render();
+});
+$('#homeSortSelect').addEventListener('change',e=>{
+  const v=e.target.value;if(!['color','updated','created','title','manual'].includes(v))return;
+  S.settings.sort=v;save();render();
+});
 /* (v7.10.6) 폴더 화면(허브/상세/휴지통)이 열려 있으면 그 자리에서 다시 그린다 — 동기화 수신·설정 변경 직후 사용 */
 function refreshFolderPage(){try{if(!$('#folderOverlay').classList.contains('show')||!folderHub)return;const pg=folderHub.page;if(pg==='hub')renderFolderHub();else if(pg==='detail')renderFolderDetail();else if(pg==='trash')renderFolderTrash();}catch(_){}}
 function render(){
@@ -3494,6 +3642,28 @@ function render(){
   $('#vaultUnlockedBar').classList.toggle('hidden',!ui.vault);
   if(!ui.vault)closeVaultMainMore();
   const mainMenu=$('#mainMoreMenu');if(mainMenu&&!mainMenu.classList.contains('hidden'))renderMainMore();
+  const homeIntro=$('#homeIntro'),showHomeIntro=!ui.vault&&!ui.trash&&!ui.selMode&&!ui.folder;
+  if(homeIntro){
+    homeIntro.classList.toggle('hidden',!showHomeIntro);
+    if(showHomeIntro){
+      $('#homeEyebrow').textContent=L('오늘의 기록','Today’s notes');
+      $('#homeHeading').textContent=L('노트','Notes');
+      $('#homeSubtitle').textContent=L('생각날 때 적고, 필요할 때 다시 찾으세요.','Capture thoughts as they come, and find them when you need them.');
+      $$('#homeFilters [data-home-filter]').forEach(b=>{
+        const v=b.dataset.homeFilter,active=v===ui.homeFilter;
+        b.setAttribute('aria-pressed',active?'true':'false');
+        b.textContent=v==='all'?L('모든 노트','All notes'):v==='recent'?L('최근','Recent'):L('체크리스트','Checklists');
+      });
+      const sortSel=$('#homeSortSelect');if(sortSel){
+        const labels={color:L('색상순','Color'),updated:L('최근 수정순','Last edited'),created:L('만든 날짜순','Date created'),title:L('제목순','Title'),manual:L('수동 정렬','Manual')};
+        [...sortSel.options].forEach(o=>{if(labels[o.value])o.textContent=labels[o.value]});
+        sortSel.value=['color','updated','created','title','manual'].includes(S.settings.sort)?S.settings.sort:'color';
+        sortSel.disabled=ui.homeFilter==='recent';
+        const hint=ui.homeFilter==='recent'?L('최근 필터는 수정 시간순으로 표시합니다','Recent filter sorts by last edit'):L('노트 정렬','Sort notes');
+        sortSel.title=hint;sortSel.setAttribute('aria-label',hint);
+      }
+    }
+  }
 
   /* (v6.4) 휴지통이면 상단 띠를 보여주고 목록에 표시를 남긴다 */
   const tb=$('#trashBanner');
@@ -3517,7 +3687,7 @@ function render(){
   const arr=visibleNotes();
   const qNow=(ui.search||'').trim();          /* (v6.8 STEP1) 검색 중인지 — 폴더 이름 표시에만 사용 */
   $('#emptyMsg').classList.toggle('hidden',arr.length>0);
-  $('#emptyMsg').textContent=ui.trash?tr('Trash is empty (deleted notes are removed after 30 days)','empty_trash'):(ui.search?tr('No results','empty_search'):(ui.folder?tr('No notes in this folder','empty_folder'):tr('Tap ＋ to create your first note','empty_new')));
+  $('#emptyMsg').textContent=ui.trash?tr('Trash is empty (deleted notes are removed after 30 days)','empty_trash'):(ui.search?tr('No results','empty_search'):(ui.folder?tr('No notes in this folder','empty_folder'):(ui.homeFilter==='checklist'&&!ui.vault?L('아직 체크리스트가 없습니다. ＋를 길게 눌러 만들 수 있습니다.','No checklists yet. Long-press ＋ to create one.'):tr('Tap ＋ to create your first note','empty_new'))));
   arr.forEach(n=>{
     const el=document.createElement('div');el.className='note'+(ui.selected.has(n.id)?' sel':'');
     el.dataset.id=n.id;                       /* (v6.4) 순서 저장에 필요 */
@@ -4069,6 +4239,7 @@ function newNote(type,folderOverride){
   const dc=curSettings().defColor;   /* (요구5) 기본 컬러 설정값(0~4). 없으면 0(노랑) */
   const n={id:uid(),folder:(folderOverride!==undefined?folderOverride:(ui.nofolder?'':ui.folder)),color:(dc==null?0:dc),type:type||'note',title:'',content:'',items:[],pinned:false,
     remindAt:0,sortIndex:minSi-1,createdAt:Date.now(),updatedAt:Date.now(),deleted:false,dirty:true};
+  if(ui.vault)n.category='other';
   coll.unshift(n);persistActive();return n;
 }
 function cur(){return NOTES().find(n=>n.id===ui.editingId)}
@@ -4790,7 +4961,6 @@ $('#edBody').addEventListener('pointerup',e=>{
 });
 
 /* ═══════════════ (요청) Type(T) 버튼 — 선택 텍스트 서식: 크기·볼드·기울임·밑줄·줄간격 (이모티콘 제거) ═══════════════ */
-let typeFs=12, typeLh=1.5;   /* typeLh 범위는 아래 LH_MIN~LH_MAX(1.0~2.0) */
 /* (v7.7.6) T 창이 열려 있는 동안 고른 글자를 '표시 span'으로 감싸 계속 하이라이트로 보이게 하고,
    브라우저 선택은 접어 둔다 → OS의 잘라내기/복사/붙여넣기 바가 사라지며, 창의 버튼을 눌러도 선택이 풀리지 않는다.
    창이 닫히면 span을 풀어 원래대로(저장 내용에는 절대 남지 않음). */
@@ -5018,46 +5188,6 @@ function makeTypePopDraggable(p,handle){
    [해결] ① 선택 안에 이미 들어 있는 font-size 를 전부 지운 뒤
           ② 하나의 span 으로만 감싼다.
           ③ 감싼 뒤 껍데기만 남은 span 은 정리한다.                              */
-/* ══════════ (v6.1) 줄간격 수정 ══════════
-   [문제] 예전 코드는 누를 때마다 선택 영역을 새 <span style="line-height:...">로 한 겹씩
-          더 감쌌다. line-height는 바깥 span이 아니라 '가장 안쪽' 값이 이기므로,
-          한 번 크게 만든 뒤에는 아무리 줄여도 되돌아오지 않았다(= 줄이기 불가).
-   [해결] ① 새로 감싸지 않고, 선택에 걸린 '블록(줄)' 요소를 찾아 line-height를 직접 덮어쓴다.
-          ② 안쪽에 남아 있는 line-height는 전부 제거해 충돌을 없앤다.
-          ③ 범위는 1.0 ~ 2.0, 0.1 단위.                                              */
-const LH_MIN=1.0, LH_MAX=2.0, LH_STEP=0.1;
-const lhClamp=v=>Math.min(LH_MAX,Math.max(LH_MIN,Math.round(v*10)/10));
-
-/* 선택 영역에 걸친 블록(줄) 단위 요소들 */
-function lhTargets(r){
-  const body=$('#edBody');
-  const BLOCK=/^(DIV|P|LI|H1|H2|H3|H4|BLOCKQUOTE|PRE)$/;
-  const blockOf=node=>{
-    let el=node.nodeType===1?node:node.parentElement;
-    while(el&&el!==body&&!BLOCK.test(el.tagName))el=el.parentElement;
-    return (el&&el!==body)?el:null;
-  };
-  const out=new Set();
-  const a=blockOf(r.startContainer), b=blockOf(r.endContainer);
-  if(a)out.add(a); if(b)out.add(b);
-  // 사이에 있는 블록도 모두 포함
-  body.querySelectorAll('div,p,li,h1,h2,h3,h4,blockquote,pre').forEach(el=>{
-    if(r.intersectsNode&&r.intersectsNode(el))out.add(el);
-  });
-  // 블록이 하나도 없으면(본문이 순수 텍스트+<br>) 본문 전체에 적용
-  if(!out.size)out.add(body);
-  return [...out];
-}
-/* 현재 커서/선택 위치의 실제 줄간격을 읽어와 표시값을 맞춘다 */
-function readCurrentLh(){
-  const r=typeSelRange(); const body=$('#edBody'); if(!body)return;
-  const el=(r?lhTargets(r)[0]:body)||body;
-  const cs=getComputedStyle(el);
-  const fs=parseFloat(cs.fontSize)||16;
-  let lh=cs.lineHeight;
-  let v = (lh==='normal') ? 1.4 : (parseFloat(lh)/fs);
-  if(isFinite(v)) typeLh=lhClamp(v);
-}
 /* (v6.7.1) T창 −/＋ 버튼이 슬라이더로 대체되어 holdRepeat()/holdRepeatFs() 삭제(승인 완료) */
 /* (v7.11.11) B/U 버튼 표시 = 고른 글자의 실제 상태. 처음 열 때 회색, 적용돼 있으면 진한 색 */
 function tpWrapped(sp,sel){ if(sp.closest(sel))return true; const c=sp.firstElementChild; return !!(c&&c.matches(sel)&&c.textContent===sp.textContent&&sp.childNodes.length===1); }
@@ -5080,15 +5210,10 @@ function execTypeCmd(cmd){ const body=$('#edBody'); body.focus(); const marked=t
   const tmp=(cmd==='bold'); if(tmp)body.style.fontWeight='400';
   try{ document.execCommand(cmd,false,null); }finally{ if(tmp)body.style.fontWeight=''; }
   if(marked)tpCollapseSel(); schedSave(); }
-function updateTpVals(){
-  readCurrentLh();                                   /* (v6.1) 실제 값을 읽어와 표시 */
-  {const _e=$('#tpFsVal'); if(_e)_e.textContent=typeFs+'pt';}
-  {const _e=$('#tpLhVal'); if(_e)_e.textContent=typeLh.toFixed(1);}
-}
 $('#edTypeBtn').onclick=e=>{e.stopPropagation();
   const tp=$('#edTypePop');
   if(tp.classList.contains('show')){closeTypePop();histPop();return;}  /* (v7.5.9 요청3) × 제거 → T 재탭 또는 Back으로 닫음 */
-  tpSaveRange();buildTypePop();updateTpVals();renderTpPal();tpMark();tpSyncBIU();   /* (v7.7.6) 선택 표시 유지 + OS 선택 바 숨김 · (v7.11.11) B/U 실제 상태 */
+  tpSaveRange();buildTypePop();renderTpPal();tpMark();tpSyncBIU();   /* (v7.7.6) 선택 표시 유지 + OS 선택 바 숨김 · (v7.11.11) B/U 실제 상태 */
   $('#edColorPop').classList.remove('show');$('#edMenu').classList.remove('show');
   tp.classList.add('show');histPush();
   tpFollowKeyboard();   /* (v7.10.0) 아래 고정 바 — 위치 계산 대신 키보드 높이만 반영 */
@@ -5144,6 +5269,10 @@ function buildKebab(){
   item('<svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h7m-3-3 3 3-3 3"/></svg>',L('이동','Move'),()=>{const id=n.id;closeEditor();setTimeout(()=>startMoveFlow([id]),80);});
   item('📤',L('공유','Share'),()=>shareNote(n));
   item(n.type==='check'?'📝':'☑️', n.type==='check'?L('메모로 전환','To note'):L('체크리스트로 전환','To checklist'),()=>switchType(n.type==='check'?'note':'check'));
+  if(ui.vault){
+    const cat=VAULT_CATEGORIES.includes(n.category)?n.category:'other';
+    VAULT_CATEGORIES.forEach(id=>item('🏷️',(id===cat?'✓ ':'　')+vaultCategoryLabel(id),()=>setVaultNoteCategory(n.id,id)));
+  }
   item('<svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',L('노트 정보','Note info'),()=>showNoteInfo(n));
   if(ui.vault)item('📤',L('일반 노트로 이동','Move to regular notes'),()=>moveFromVault(n));
   item('<svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>',L('삭제','Delete'),()=>deleteFromEditor(),'danger');
@@ -5159,6 +5288,14 @@ function noteLocationLabel(n){
     ?'📁 '+(f?folderName(f):L('삭제된 폴더','Deleted folder',{ja:'削除されたフォルダー',zh:'已删除的文件夹',es:'Carpeta eliminada'}))
     :L('🏠 첫 화면 · 폴더 없음','🏠 First screen · No folder',{ja:'🏠 最初の画面 · フォルダーなし',zh:'🏠 首页 · 无文件夹',es:'🏠 Primera pantalla · Sin carpeta'});
   return prefix+where;
+}
+async function setVaultNoteCategory(id,category){
+  if(!ui.vault||!VAULT_CATEGORIES.includes(category))return;
+  const n=VLT.notes.find(x=>x.id===id);if(!n)return;
+  const previous=n.category||'other',previousAt=n.updatedAt||0;if(previous===category)return;
+  n.category=category;n.updatedAt=Date.now();
+  if(!(await VLT.persist())){n.category=previous;n.updatedAt=previousAt;return;}
+  toast(L('Vault 분류를 변경했습니다. 폴더와 노트 ID는 유지됩니다.','Vault category updated; the folder and note ID are unchanged.'));
 }
 /* (v7.8.0) ⋮ → 노트 정보: 위치·날짜·종류·분량 등을 풍선 박스(dlg)로 표시. 일반/Vault/폴더 공통 */
 function showNoteInfo(n){
@@ -5279,9 +5416,9 @@ $('#addItemBtn').onclick=()=>{const n=cur();n.items.push({text:'',done:false});s
 /* ═══════════════ 폴더 v7.3 — 독립 보기·정렬 / Hub → 메인 카드 상세 ═══════════════ */
 const FH_ICONS={folder:'<svg class="fh-svg fh-folder-svg" viewBox="0 0 24 24" aria-hidden="true"><path class="folder-tab" d="M3.1 7.6V6.4A1.8 1.8 0 0 1 4.9 4.6h4.2l2 2h7.9a1.8 1.8 0 0 1 1.8 1.8v1.1z"/><path class="folder-body" d="M3 8.2h18v9.9a1.8 1.8 0 0 1-1.8 1.8H4.8A1.8 1.8 0 0 1 3 18.1z"/><path class="folder-line" d="M3.2 10.1h17.6"/></svg>'};
 const FOLDER_VIEWS=['grid-s','grid-m','grid-l','list','titles'];
-const FOLDER_SORTS=['name','recent','count','color'];   /* (v7.7.2) 색상순 */
+const FOLDER_SORTS=['name','recent','color'];   /* (v9.0) 제목순·최근 활동·색상순 */
 const NOTE_VIEWS=['grid','list','titles'];
-const NOTE_SORTS=['color','updated','created','title','manual'];
+const NOTE_SORTS=['color','updated','recent','created','title','manual'];
 const folderHub={page:'hub',id:'',searchOpen:false,detailSearchOpen:false,addOpen:false,more:'',sub:'',select:new Set(),selectMode:'notes',trashTab:'notes',fsel:new Set(),fselOn:false,addColor:0,moveLevel:0,moveDest:'',moveTargetChosen:false,moveTargetFolderId:'',moveTargetLabel:'',moveCommitPending:false};
 function clearMoveTarget(){folderHub.moveTargetChosen=false;folderHub.moveTargetFolderId='';folderHub.moveTargetLabel='';}
 function selectMoveTarget(folderId,label){folderHub.moveTargetFolderId=String(folderId||'');folderHub.moveTargetLabel=label;folderHub.moveTargetChosen=true;renderFolderMoveTargets();}
@@ -5363,9 +5500,17 @@ function syncFolderBarH(){try{const h=$('.edbar').offsetHeight;if(h>0)$('#folder
 function openFolderMgr(){closeVaultMainMore();syncFolderBarH();folderHub.id='';folderHub.select.clear();folderHub.selectMode='notes';folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();folderHub.trashTab='notes';folderHub.searchOpen=false;folderHub.detailSearchOpen=false;folderHub.addOpen=false;$('#fhSearch').value='';$('#fdSearch').value='';$('#fsSearch').value='';setFolderHubPage('hub');renderFolderHub();ovOpen($('#folderOverlay'))}
 function folderHubBack(){if(folderHub.moveCommitPending)return;if(folderHub.page==='detail'){folderHub.id='';setFolderHubPage('hub');renderFolderHub();return}if(folderHub.page==='select'&&folderHub.selectMode==='move'){if((folderHub.moveLevel||0)===1){folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();renderFolderMoveTargets();return}folderHub.selectMode='notes';clearMoveTarget();renderFolderSelect();return}if(folderHub.page==='select'||folderHub.page==='trash'){setFolderHubPage('hub');renderFolderHub()}}
 /* (v7.5.3 요청2) 폴더 타일 '길게 눌러 이름 변경' 기능 제거 — 탭으로만 폴더를 연다. 이름 변경은 폴더 상세 제목 인라인 박스(startFolderInlineRename) */
-function sortFolderCollection(list){const mode=folderSort(curSettings());return list.sort((a,b)=>{const ac=NOTES().filter(n=>!n.deleted&&n.folder===a.id).length,bc=NOTES().filter(n=>!n.deleted&&n.folder===b.id).length;if(mode==='recent')return(b.createdAt||0)-(a.createdAt||0);if(mode==='color'){const ca=folderColorIdx(a),cb=folderColorIdx(b);const ka=ca<0?NCOLORS:ca,kb=cb<0?NCOLORS:cb;if(ka!==kb)return ka-kb;return folderName(a).localeCompare(folderName(b),locale())}if(mode==='count')return bc-ac||folderName(a).localeCompare(folderName(b),locale());return folderName(a).localeCompare(folderName(b),locale())})}
+function sortFolderCollection(list){
+  const mode=folderSort(curSettings()),latest=new Map();
+  NOTES().forEach(n=>{if(n.deleted||!n.folder)return;const at=Number(n.updatedAt)||0;if(at>(latest.get(n.folder)||0))latest.set(n.folder,at)});
+  return list.sort((a,b)=>{
+    if(mode==='recent'){const at=latest.get(a.id)||Number(a.createdAt)||0,bt=latest.get(b.id)||Number(b.createdAt)||0;return bt-at||folderName(a).localeCompare(folderName(b),locale())}
+    if(mode==='color'){const ca=folderColorIdx(a),cb=folderColorIdx(b);const ka=ca<0?NCOLORS:ca,kb=cb<0?NCOLORS:cb;if(ka!==kb)return ka-kb;return folderName(a).localeCompare(folderName(b),locale())}
+    return folderName(a).localeCompare(folderName(b),locale());
+  });
+}
 function renderFolderHub(){setFolderHubPage('hub');{const bn=$('#fhBarNotes'),bv=$('#fhBarVault');if(bn){bn.textContent=L('노트','Notes');bv.innerHTML=VFOLDER_SVG+'<span>'+L('Vault','Vault')+'</span>';bv.classList.toggle('on',!!ui.vault);}}   /* (v7.9.2) */vaultFolderStatus();const sc=curSettings();$('#fhTitle').textContent=ui.vault?'Vault':L('폴더','Folders');$('#fhSearch').placeholder=L('폴더 또는 노트 검색','Search folders or notes');$('#fhAddInput').placeholder=L('새 폴더 이름','New folder name');$('#fhAddRow').dataset.title=L('새 폴더 만들기','New folder');$('#fhAddSave').textContent=L('추가','Add');$('#fhAddRow').classList.toggle('hidden',!folderHub.addOpen);$('#fhSearchRow').classList.toggle('hidden',!folderHub.searchOpen);const q=$('#fhSearch').value.trim().toLowerCase(),grid=$('#fhFolderGrid');grid.className='view-grid-s';grid.style.setProperty('--folder-hub-cols',4);   /* (v7.5.3 request 4) folders fixed at 4 per row — normal+Vault */grid.innerHTML='';grid.classList.toggle('fsel-on',!!folderHub.fselOn);renderFolderSelBar();renderAddColors();let arr=ALL_FOLDERS().filter(f=>!f.deleted);if(q)arr=arr.filter(f=>folderName(f).toLowerCase().includes(q)||NOTES().some(n=>!n.deleted&&n.folder===f.id&&fHit(n,q)));sortFolderCollection(arr).forEach(f=>{const b=document.createElement('button');b.type='button';b.className='fh-folder';b.dataset.id=f.id;b.style.setProperty('--fcbg',folderColorBg(f));const _fh=folderColorHead(f);if(_fh)b.style.setProperty('--fchead',_fh);const count=NOTES().filter(n=>!n.deleted&&n.folder===f.id).length,icon=document.createElement('span'),name=document.createElement('span'),meta=document.createElement('span'),sel=document.createElement('span');sel.className='fsel';sel.textContent='✓';icon.className='fi';icon.innerHTML=FH_ICONS.folder;name.className='fn';name.textContent=folderName(f);meta.className='fc';meta.textContent=L('노트:','Notes:')+count;b.append(sel,icon,name,meta);if(folderHub.fsel.has(f.id))b.classList.add('fsel-checked');/* (v7.6.9) '노트 N' 블록을 누르면 삭제 선택 모드, 선택 모드에서는 카드 탭 = 토글 */attachFolderCardSelection(b,f.id);grid.append(b)   /* (v7.9.9) 꾹 누르면 선택 모드, '노트:N' 탭 선택은 제거 */});if(!arr.length){const e=document.createElement('div');e.className='fh-empty';e.textContent=q?L('찾는 폴더나 노트가 없습니다.','No matching folders or notes.'):L('아직 폴더가 없습니다. 아래의 ＋로 새 폴더를 만드세요.','No folders yet. Use the + button below to create one.');grid.append(e)}}
-function sortDetailNotes(arr){const sort=folderNoteSort(curSettings());return arr.sort((a,b)=>{if(sort==='color')return(a.color||0)-(b.color||0)||b.updatedAt-a.updatedAt;if(sort==='updated')return(b.pinned?1:0)-(a.pinned?1:0)||b.updatedAt-a.updatedAt;if(sort==='created')return(b.pinned?1:0)-(a.pinned?1:0)||b.createdAt-a.createdAt;if(sort==='title')return(a.title||'').localeCompare(b.title||'',locale());return(b.pinned?1:0)-(a.pinned?1:0)||(a.sortIndex||0)-(b.sortIndex||0)})}
+function sortDetailNotes(arr){const sort=folderNoteSort(curSettings());return arr.sort((a,b)=>{if(sort==='recent')return(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0)||(Number(b.createdAt)||0)-(Number(a.createdAt)||0);if(sort==='color')return(a.color||0)-(b.color||0)||(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0);if(sort==='updated')return(b.pinned?1:0)-(a.pinned?1:0)||(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0);if(sort==='created')return(b.pinned?1:0)-(a.pinned?1:0)||(Number(b.createdAt)||0)-(Number(a.createdAt)||0);if(sort==='title')return(a.title||'').localeCompare(b.title||'',locale());return(b.pinned?1:0)-(a.pinned?1:0)||(a.sortIndex||0)-(b.sortIndex||0)})}
 function hq(txt,q){const raw=esc(txt||'');if(!q)return raw;try{return raw.replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>'<mark>'+m+'</mark>')}catch(_){return raw}}
 function folderNoteCard(n,q){const dark=isDark(),PAL=dark?COLORS_D:COLORS,HEAD=dark?HEADS_D:HEADS_L,el=document.createElement('div');el.className='note';el.dataset.id=n.id;el.style.setProperty('--nc',PAL[n.color||0]);el.style.setProperty('--tc',HEAD[n.color||0]);let body='';if(n.type==='check'){const done=(n.items||[]).filter(i=>i.done).length,tot=(n.items||[]).length;body=`<div class="body">${(n.items||[]).slice(0,4).map(i=>`${i.done?'☑':'☐'} ${hq(i.text,q)}`).join('<br>')}</div><div class="prog">☑ ${done}/${tot}</div>`}else body=`<div class="body">${hq(plain(n.content||'').slice(0,160),q)}</div>`;const rem=n.remindAt&&n.remindAt>Date.now();
   /* (v7.5.3 요청2) 폴더 상세(일반+Vault)에도 메인 화면과 동일한 선택 체크박스: 길게 눌러 선택, 탭으로 토글 */
@@ -5392,7 +5537,7 @@ function attachFolderNoteSelection(el,n){
     bindLongPress(el,()=>selectNoteByLongPress(n.id));
   }
 }
-function renderFolderDetail(){const f=folderRaw();if(!f||f.deleted){folderHubBack();return}setFolderHubPage('detail');vaultFolderStatus();$('#fdTitle').textContent=folderName(f);$('#fdSearch').placeholder=L('이 폴더에서 노트 검색','Search this folder');$('#fdSearchRow').classList.toggle('hidden',!folderHub.detailSearchOpen);const q=$('#fdSearch').value.trim().toLowerCase(),g=$('#folderDetailGrid'),sc=curSettings(),view=folderNoteView(sc);g.className='folder-note-'+view;g.style.setProperty('--folder-note-cols',boxCols());   /* (v7.8.3) 첫 화면과 같은 한 줄 개수 */g.innerHTML='';const arr=sortDetailNotes(NOTES().filter(n=>!n.deleted&&n.folder===f.id&&fHit(n,q)));arr.forEach(n=>g.append(folderNoteCard(n,q)));if(!arr.length){const e=document.createElement('div');e.className='fh-empty';e.textContent=q?L('검색 결과가 없습니다.','Nothing found.'):L('이 폴더에는 아직 노트가 없습니다. 아래의 ＋로 새 노트를 만드세요.','This folder has no notes yet. Use the + button below to create one.');g.append(e)}}
+function renderFolderDetail(){const f=folderRaw();if(!f||f.deleted){folderHubBack();return}setFolderHubPage('detail');vaultFolderStatus();$('#fdTitle').textContent=folderName(f);$('#fdSearch').placeholder=L('이 폴더에서 노트 검색','Search this folder');$('#fdSearchRow').classList.toggle('hidden',!folderHub.detailSearchOpen);const q=$('#fdSearch').value.trim().toLowerCase(),g=$('#folderDetailGrid'),sc=curSettings(),view=folderNoteView(sc);renderFolderDetailSort(sc);g.className='folder-note-'+view;g.style.setProperty('--folder-note-cols',boxCols());   /* (v7.8.3) 첫 화면과 같은 한 줄 개수 */g.innerHTML='';const arr=sortDetailNotes(NOTES().filter(n=>!n.deleted&&n.folder===f.id&&fHit(n,q)));arr.forEach(n=>g.append(folderNoteCard(n,q)));if(!arr.length){const e=document.createElement('div');e.className='fh-empty';e.textContent=q?L('검색 결과가 없습니다.','Nothing found.'):L('이 폴더에는 아직 노트가 없습니다. 아래의 ＋로 새 노트를 만드세요.','This folder has no notes yet. Use the + button below to create one.');g.append(e)}}
 function openFolderDetail(id){if($('#folderOverlay').classList.contains('show')){closeFolderMore();closeDetailViewMenu();if(folderHub.page!=='detail')histPush();}folderHub.id=id;folderHub.detailSearchOpen=false;$('#fdSearch').value='';setFolderHubPage('detail');renderFolderDetail()}
 function folderColorRow(){const f=folderRaw(),row=document.createElement('div');row.className='fh-crow';const HEAD=FOLDER_PAL,cur=folderColorIdx(f);COLORS.forEach((c,i)=>{const d=document.createElement('button');d.type='button';d.className='fh-cdot'+(cur===i?' on':'');d.style.background=HEAD[i];d.setAttribute('aria-label',cnName(i));d.title=cnName(i);d.onclick=async e=>{e.stopPropagation();if(!f)return;const old=f.color;f.color=i;f._synced=false;const ok=await persistFolderState();if(!ok){f.color=old;toast(L('폴더 색을 저장하지 못했습니다.','Could not save folder color.'));return}if(!ui.vault)syncSoon();closeFolderMore();renderFolderDetail();toast(L('폴더 색을 변경했습니다.','Folder color changed.'))};row.append(d)});return row}
 function moreButton(label,fn,cls){const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b}/* (v7.8.9) 노트박스 크기 아코디언 — 폴더 ⋮·Vault ⋮ 공용. 제목을 누르면 1~4 가 펼쳐진다(기본 접힘). */
@@ -5404,7 +5549,15 @@ function boxSizeAccordion(closeMenuFn){
   wrap.append(head,list);return wrap;
 }
 function moreHead(t){const d=document.createElement('div');d.className='morehead';d.textContent=t;return d}
-function setFolderSort(v){curSettings().folderSort=v;persistFolderState().catch(()=>{});renderFolderHub()}
+function setFolderSort(v){if(!FOLDER_SORTS.includes(v))return;curSettings().folderSort=v;persistFolderState().catch(()=>{});renderFolderHub()}
+function setFolderNoteSort(v){if(!['recent','color','title'].includes(v))return;curSettings().folderNoteSort=v;persistFolderState().catch(()=>{});renderFolderDetail()}
+function renderFolderDetailSort(sc){
+  const row=$('#fdSortRow');if(!row)return;row.innerHTML='';
+  const mode=folderNoteSort(sc),active=mode==='updated'?'recent':mode;
+  [['recent',L('최근','Recent')],['color',L('색상순','Color')],['title',L('제목순','Title')]].forEach(([v,label])=>{
+    const b=document.createElement('button');b.type='button';b.className='fd-sort-chip';b.textContent=label;b.setAttribute('aria-pressed',active===v?'true':'false');b.onclick=()=>setFolderNoteSort(v);row.append(b);
+  });
+}
 function setFolderDetailView(v){curSettings().folderNoteView=v;persistFolderState().catch(()=>{});closeDetailViewMenu();renderFolderDetail()}
 function openAllNoteSelect(){if($('#folderOverlay').classList.contains('show')){closeFolderMore();if(folderHub.page!=='select')histPush();}folderHub.selectMode='notes';folderHub.select.clear();folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();setFolderHubPage('select');renderFolderSelect()}
 function renderMore(which){
@@ -5419,7 +5572,7 @@ function renderMore(which){
   if(hub){
     /* (v7.6.9) '정렬 기준' 복원 */
     menu.append(moreHead(L('정렬 기준','Sort by')));
-    [['color',L('색상순','Color')],['name',L('이름순','Name')],['recent',L('최근 만든 순','Recently created')],['count',L('노트 많은 순','Most notes')]].forEach(([v,lab])=>{menu.append(moreButton((folderSort(sc)===v?'✓ ':'　')+lab,()=>{closeFolderMore();setFolderSort(v)},folderSort(sc)===v?'on':''))});
+    [['recent',L('최근 활동','Recent activity')],['color',L('색상순','Color')],['name',L('제목순','Title')]].forEach(([v,lab])=>{menu.append(moreButton((folderSort(sc)===v?'✓ ':'　')+lab,()=>{closeFolderMore();setFolderSort(v)},folderSort(sc)===v?'on':''))});
   }
   /* (v7.5.9 요청1·2) 폴더 hub/상세 ⋮의 '정렬'·'폴더(노트) 한 줄 개수' 항목 제거 */
   if(!hub){
@@ -6348,8 +6501,10 @@ On this device: ${mine}
 function openSettings(){
   const sc=curSettings();
   $('#stTheme').value=sc.theme;$('#stView').value=sc.view;
-  /* (v7.7.3) 첫 화면: 전체 / 노트 / 폴더 */
-  $('#stStartLbl').textContent=L('첫 화면','Start screen');const so=$('#stStart').options;so[0].text=L('전체','All');so[1].text=L('노트','Notes');so[2].text=L('폴더','Folders');$('#stStart').value=['all','notes','folders'].includes(S.settings.startScreen)?S.settings.startScreen:'notes';{const sl=$('#stLang');if(sl){sl.value=SUPPORTED.includes(S.settings.lang)?S.settings.lang:'auto';sl.options[0].text=L('시스템 언어','System language',{es:'Idioma del sistema',ja:'システム言語',zh:'系统语言'});}}   /* (v7.10.4) */
+  /* (v9.0) 기존 시작 화면 값은 유지하고, 최근·체크리스트 시작 필터를 추가 */
+  $('#stStartLbl').textContent=L('첫 화면','Start screen');const so=$('#stStart').options;
+  [['all',L('전체','All notes')],['notes',L('노트','Notes')],['folders',L('폴더','Folders')],['recent',L('최근','Recent')],['checklist',L('체크리스트','Checklists')]].forEach(([v,label])=>{const o=[...so].find(x=>x.value===v);if(o)o.text=label});
+  $('#stStart').value=validStartScreen(S.settings.startScreen)?S.settings.startScreen:'notes';{const sl=$('#stLang');if(sl){sl.value=SUPPORTED.includes(S.settings.lang)?S.settings.lang:'auto';sl.options[0].text=L('시스템 언어','System language',{es:'Idioma del sistema',ja:'システム言語',zh:'系统语言'});}}   /* (v7.10.4) */
   $('#stSort').value=sc.sort;$('#stBox').value=boxCols();   /* (v7.8.3) 공통 */
   updateFontStepUI();   /* (요청7) 글자크기 스테퍼 + 샘플 */
   $('#stFontWeight').value=typoSettings().fontWeight||'n';   /* (v7.8.2) 글자 설정은 공통(S.settings) */
@@ -6391,7 +6546,9 @@ function applySettingsFromUI(){
     ts.fontWeight=$('#stFontWeight').value||'n'; if(ui.vault)save(); }   /* (v7.8.2) 글자 설정은 항상 일반 설정에 저장 (Vault에서 바꿔도 공통) */
   S.settings.box=$('#stBox').value; S.settings.folderNoteBox=S.settings.box; if(ui.vault)save();   /* (v7.8.3) 공통 저장 */
   sc.rule=$('#stRule').value;                          // (요청3) 줄 없음 / 줄쳐진 노트
-  S.settings.startScreen=$('#stStart').value||'notes';   /* (v7.7.3) 첫 화면(일반 설정에만 저장) */
+  const nextStart=validStartScreen($('#stStart').value)?$('#stStart').value:'notes',startChanged=nextStart!==S.settings.startScreen;
+  S.settings.startScreen=nextStart;   /* (v9.0) 시작 화면은 일반 설정에 저장 */
+  if(startChanged)ui.homeFilter=(nextStart==='recent'||nextStart==='checklist')?nextStart:'all';
   {const nl=$('#stLang')?$('#stLang').value:'auto';const prev=S.settings.lang||'auto';S.settings.lang=nl;if(nl!==prev){save();location.reload();return}}   /* (v7.10.4) 언어 변경 → 저장 후 다시 시작(모든 문구·매뉴얼 새 언어로) */
   if(ui.vault){sc.vaultAutoLock=$('#stVaultAuto').value;VLT.persistSettings();VLT.armAutoLock();} else save();
   applyPrefs();render();applyViewBtn();updateFontStepUI();
@@ -6455,11 +6612,10 @@ function hasVaultPin(){return !!(VLT&&VLT.auth&&VLT.auth.salt&&VLT.auth.hash);}
 async function setVaultPin(pin,silent){
   if(typeof pin!=='string'||pin.length<8)throw new Error('vault password must be at least 8 characters');
   const previous={auth:VLT.auth,key:VLT.key}, hadLegacyMeta=VLT.legacyMeta;
-  const salt=randB64(16), hash=await pinHash(pin,salt), key=await pinKey(pin,salt);
-  VLT.auth={v:1,kdf:'PBKDF2-SHA256',iter:PBKDF2_ITER,salt,hash};
-  VLT.key=key;
-  try{VLT._keyBits=new Uint8Array(await pbkdf2Bits(pin,salt,256));}catch(_){}
-  VLT.clearSession();   /* (v7.5.3 요청1) 이전 세션은 새 키로 무효 */
+  const salt=randB64(16), material=await deriveVaultMaterial(pin,salt);
+  VLT.auth={v:2,kdf:'PBKDF2-SHA256-SPLIT',iter:PBKDF2_ITER,salt,hash:material.verifier};
+  VLT.key=material.key;
+  VLT.clearSession();   /* (v9.0) remove any v8.3 raw-key session */
   const saved=await VLT.persist();
   if(!saved){VLT.auth=previous.auth;VLT.key=previous.key;throw new Error('vault write failed');}
   /* v7.0 이하의 별도 verifier/metadata는 성공 저장 뒤에만 제거한다. */
@@ -6472,13 +6628,13 @@ $('#pinSave').onclick=async()=>{
   if(a.length<8){toast(L('Vault 비밀번호는 8자 이상으로 설정하세요','Use a vault password of at least 8 characters'));return}
   if(a!==b){toast(L('두 값이 다릅니다','The two values differ'));return}
   /* 기존 암호문은 이전 비밀번호로 먼저 풀어야 새 키로 안전하게 다시 암호화할 수 있다. */
-  if(hasVaultPin()&&VLT.encrypted&&!VLT.key){
+  if(VLT.encrypted&&!VLT.key){
+    if(!hasVaultPin()){toast(L('Vault 인증 정보가 없습니다. 새 비밀번호로 덮어쓰지 않았습니다. 백업으로 복구하세요.','Vault authentication is missing. The existing ciphertext was not overwritten; restore from a backup.'));return;}
     const old=await dlg(L('현재 비밀번호를 입력하세요 (내용을 새 키로 옮기기 위해 필요합니다)','Enter the current password to re-encrypt the vault'),{input:true,password:true,okText:L('확인','OK')});
     if(old===null||old===undefined)return;
-    const okOld=eqConst(await pinHash(old,VLT.auth.salt),VLT.auth.hash);
-    if(!okOld){toast(L('비밀번호가 틀렸습니다','Wrong password'));return}
-    const k=await pinKey(old,VLT.auth.salt);
-    if(!(await VLT.decryptInto(k))){toast(L('내용을 열 수 없습니다. Vault 데이터는 바꾸지 않았습니다.','Could not decrypt; the vault was not changed.'));return}
+    let previous=null;try{previous=await verifyVaultPassword(old.trim(),VLT.auth,VLT.format)}catch(_){}
+    if(!previous){toast(L('비밀번호가 틀렸습니다','Wrong password'));return}
+    if(!(await VLT.decryptInto(previous.key))){toast(L('내용을 열 수 없습니다. Vault 데이터는 바꾸지 않았습니다.','Could not decrypt; the vault was not changed.'));return}
   }
   try{await setVaultPin(a);ovCloseUi($('#pinOverlay'));openSettings();}
   catch(_){toast(L('Vault를 안전하게 저장하지 못했습니다. 비밀번호는 변경하지 않았습니다.','Vault could not be safely saved; the password was not changed.'));}
@@ -6497,19 +6653,20 @@ $('#stEmptyTrash').onclick=async()=>{
 let bkDetail=-1; const bkSel=new Set(); let bkExternal=null;   /* (v7.8.6) 파일에서 가져온 백업(선택 가져오기용) */
 function vaultSnapshotForBackup(){
   if(!VLT.encrypted||!VLT._blob||VLT.format<2||!VLT.auth)return null;
-  /* JSON round-trip ensures a detached ciphertext-only snapshot. */
-  return {fmt:2,blob:JSON.parse(JSON.stringify(VLT._blob))};
+  /* Detached, ciphertext-only snapshot; the out-of-encryption count metadata is deliberately excluded. */
+  return {fmt:VLT.format,blob:JSON.parse(JSON.stringify(VLT._blob))};
 }
 function buildBackup(){
   return {app:'sk-note',v:5,exportedAt:new Date().toISOString(),
-    notes:S.notes.filter(n=>!n.deleted),   /* (v7.10.5) 휴지통 노트는 백업에 넣지 않는다 — 휴지통 = 없는 것 */
-    folders:S.folders.filter(f=>!f.deleted).map(f=>({id:f.id,name:f.name,createdAt:f.createdAt,deleted:false,deletedAt:0,_manual:!!f._manual})),
-    photolinks:PL.all(),   /* (v7.6.0) 사진 참조 메타(작음) — 사진 자체는 없음 */
+    notes:JSON.parse(JSON.stringify(S.notes.filter(n=>!n.deleted))),   /* trash notes stay excluded */
+    folders:JSON.parse(JSON.stringify(S.folders.filter(f=>!f.deleted).map(f=>({id:f.id,name:f.name,createdAt:f.createdAt,deleted:false,deletedAt:0,_manual:!!f._manual})))),
+    photolinks:JSON.parse(JSON.stringify(PL.all()||{})),   /* photo references only, not photo files */
     vault:vaultSnapshotForBackup()};
 }
 function validVaultSnapshot(v){
-  const b=v&&v.blob,a=b&&b.auth;
-  return !!(b&&b.__enc===1&&Number(b.fmt)>=2&&typeof b.iv==='string'&&typeof b.ct==='string'&&a&&typeof a.salt==='string'&&typeof a.hash==='string');
+  const b=v&&v.blob,a=b&&b.auth,fmt=Number(b&&b.fmt);
+  if(!(b&&b.__enc===1&&Number.isInteger(fmt)&&fmt>=2&&typeof b.iv==='string'&&typeof b.ct==='string'&&a&&typeof a.salt==='string'&&typeof a.hash==='string'))return false;
+  return fmt<3||authUsesSplitKdf(a);
 }
 /* v7.0 및 이전 자동 백업에는 vaultNotes 평문이 있을 수 있다.
    원문 Vault 내용은 잠긴 상태에서 안전하게 재암호화할 수 없으므로, 앱 내 오래된 백업에서는
@@ -6524,15 +6681,16 @@ function scrubLegacyVaultBackups(){
 }
 function backupName(){ const d=new Date(); const p=x=>String(x).padStart(2,'0');
   return `sknote-backup-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`; }
-/* 이 기기에 저장된 백업 목록(localStorage, 최대 12개) */
-function localBackups(){ try{return JSON.parse(STORE.getItem('sk.backups')||'[]')}catch(e){return[]} }
-function pruneBackups(list){
+/* Local backup list: rolling retention window (up to 19 snapshots before quota pressure). */
+function localBackups(){ try{const a=JSON.parse(STORE.getItem('sk.backups')||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x==='object'):[]}catch(e){return[]} }
+function trimBackupHistory(list){
+  const src=Array.isArray(list)?list.filter(b=>b&&typeof b==='object'&&Number.isFinite(Number(b.at))):[];
   const now=Date.now(), DAY=864e5, out=[], days=new Set(), weeks=new Set();
-  list.forEach((b,i)=>{
-    if(i<8){out.push(b);return;}                                   /* 최근 8개는 모두 */
-    const age=now-b.at;
-    if(age<7*DAY){const k=new Date(b.at).toDateString();if(!days.has(k)){days.add(k);out.push(b);}return;}   /* 하루 1개 */
-    if(age<35*DAY){const k=Math.floor(b.at/(7*DAY));if(!weeks.has(k)){weeks.add(k);out.push(b);}}            /* 주 1개 */
+  src.forEach((b,i)=>{
+    if(i<8){out.push(b);return;}                                   /* keep the newest eight */
+    const at=Number(b.at)||0,age=Math.max(0,now-at);
+    if(age<7*DAY){const k=new Date(at).toDateString();if(!days.has(k)){days.add(k);out.push(b);}return;}
+    if(age<35*DAY){const k=Math.floor(at/(7*DAY));if(!weeks.has(k)){weeks.add(k);out.push(b);}}
   });
   return out;
 }
@@ -6541,7 +6699,7 @@ function saveLocalBackup(data){
   list.unshift({at:Date.now(),name:backupName(),data});
   /* (v7.10.7) 보관 규칙: 최근 8개는 전부 + 지난 7일은 하루 1개(그날 마지막 것) + 그 이전 4주는 주 1개.
      → 몇 분 전 것만 12개 쌓여 어제·그저께 것이 밀려나던 문제 해결. 용량 초과 시엔 아래 catch 가 오래된 것부터 줄인다. */
-  const keep=pruneBackups(list);
+  const keep=trimBackupHistory(list);
   try{ STORE.setItem('sk.backups',JSON.stringify(keep)); return true; }
   catch(e){ /* 용량 초과(이미지 등) 시 오래된 것부터 줄이며 재시도 — 새 백업은 반드시 남김 */
     let l=list;
@@ -6601,7 +6759,7 @@ async function restoreVaultSnapshot(v){
     /* Remove any rendered/decrypted old vault state before the ciphertext replacement. */
     if(ui.vault)VLT.leave();
     STORE.setItem('sk.vault',JSON.stringify(v.blob));
-    STORE.removeItem('sk.vault.folders');STORE.removeItem('sk.vault.settings');STORE.removeItem('sk.vault.rate');
+    STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY);STORE.removeItem('sk.vault.folders');STORE.removeItem('sk.vault.settings');STORE.removeItem('sk.vault.rate');STORE.removeItem('sk.vault.session');
     S.settings.pinHash=null;S.settings.pinSalt=null;save();
     VLT.load();render();
     toast(L('암호화된 Vault를 복구했습니다. 백업 당시의 Vault 비밀번호를 입력하세요.','Encrypted vault restored. Enter the vault password from that backup.'));
@@ -6616,16 +6774,44 @@ function openVaultGateAfterRestore(){
 }
 /* ── v6 자동 백업(스냅샷): 저장/닫기/백그라운드 전환 시 이전 상태를 이 기기에 자동 보관 ── */
 let autoSnapTimer=null;
-function snapSig(){ try{return (S.notes.length+':'+VLT.notes.length+':'+[...S.notes,...VLT.notes].reduce((a,n)=>a+(n.updatedAt||0),0))}catch(e){return 'x'} }
+function canonicalSnapshotJson(value){
+  const active=new WeakSet();
+  function normalize(x){
+    if(x===null||typeof x!=='object')return x;
+    if(active.has(x))throw new Error('cyclic snapshot state');
+    active.add(x);let out;
+    if(Array.isArray(x))out=x.map(normalize);
+    else{out=Object.create(null);Object.keys(x).sort().forEach(k=>{const v=x[k];if(typeof v!=='undefined'&&typeof v!=='function')out[k]=normalize(v);});}
+    active.delete(x);return out;
+  }
+  return JSON.stringify(normalize(value));
+}
+function snapshotDigest(text){
+  /* Non-cryptographic change detector only; note contents never go into sk.snapSig. */
+  let a=0x811c9dc5,b=0x9e3779b9,c=0x85ebca6b,d=0xc2b2ae35;
+  for(let i=0;i<text.length;i++){const x=text.charCodeAt(i);a=Math.imul(a^x,0x01000193);b=Math.imul(b^(x+i),0x5bd1e995);c=Math.imul(c^(x+(i&255)),0x27d4eb2d);d=Math.imul(d^(x^(i>>>3)),0x165667b1);}
+  return [a,b,c,d].map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+}
+function snapSig(){
+  try{
+    const state={
+      notes:S.notes.filter(n=>!n.deleted),
+      folders:S.folders.filter(f=>!f.deleted),
+      photolinks:PL.all()||{},
+      vault:VLT._blob?{format:VLT.format,blob:VLT._blob}:null
+    };
+    return 'v2:'+snapshotDigest(canonicalSnapshotJson(state));
+  }catch(e){return 'snapshot-error'}
+}
 function autoSnapshot(force){
   try{
     const sig=snapSig();
     const last=STORE.getItem('sk.snapSig');
     const t=Date.now(), lastT=parseInt(STORE.getItem('sk.snapLast')||'0',10)||0;
-    if(sig===last)return;                           // 내용이 안 바뀌었으면 생략 (v7.11.6: 강제 호출도 동일 — 앱 전환마다 같은 내용의 백업이 쌓이던 문제)
-    if(t-lastT < 5*60*1000 && !force)return;        // 최소 5분 간격 (쓰기 폭주 방지)
-    saveLocalBackup(buildBackup());
-    STORE.setItem('sk.snapSig',sig); STORE.setItem('sk.snapLast',String(t));
+    if(sig===last)return;
+    if(t-lastT < 5*60*1000 && !force)return;        // five-minute write floor
+    if(!saveLocalBackup(buildBackup()))return;
+    STORE.setItem('sk.snapSig',sig);STORE.setItem('sk.snapLast',String(t));
   }catch(e){}
 }
 function scheduleAutoSnap(){ clearTimeout(autoSnapTimer); autoSnapTimer=setTimeout(()=>autoSnapshot(false),2500); }
@@ -6954,29 +7140,38 @@ _vGateEl.addEventListener('input',()=>{   /* beforeinput을 우회해 외부(자
 });
 
 const VLT={
-  notes:[],folders:[],settings:{},photolinks:{},key:null,auth:null,encrypted:false,format:0,_blob:null,legacyMeta:false,_writeChain:Promise.resolve(),failCount:0,lockUntil:0,_autoTimer:null,_autoUntil:0,pendingTransfer:null,
+  notes:[],folders:[],settings:{},photolinks:{},key:null,auth:null,encrypted:false,format:0,_blob:null,legacyMeta:false,_needsMigration:false,categoryCounts:null,_writeChain:Promise.resolve(),failCount:0,lockUntil:0,_autoTimer:null,_autoUntil:0,pendingTransfer:null,
   load(){
-    this.clearAutoLock&&this.clearAutoLock();this.pendingTransfer=null;this.key=null;this.notes=[];this.folders=[];this.photolinks={};this.settings=Object.assign({},VAULT_DEF);this.encrypted=false;this.format=0;this._blob=null;this.auth=null;this.legacyMeta=false;this.failCount=0;this.lockUntil=0;
+    this.clearAutoLock&&this.clearAutoLock();this.clearSession&&this.clearSession();this.pendingTransfer=null;this.key=null;this.notes=[];this.folders=[];this.photolinks={};this.settings=Object.assign({},VAULT_DEF);this.encrypted=false;this.format=0;this._blob=null;this.auth=null;this.legacyMeta=false;this._needsMigration=false;this.categoryCounts=readVaultCategoryCounts();this.failCount=0;this.lockUntil=0;
     try{const rate=JSON.parse(STORE.getItem('sk.vault.rate')||'{}');this.failCount=Math.max(0,parseInt(rate.fails,10)||0);this.lockUntil=Math.max(0,parseInt(rate.until,10)||0);}catch(_){}
     let legacyFolders=[],legacySettings={};
     try{legacyFolders=JSON.parse(STORE.getItem('sk.vault.folders'))||[]}catch(_){}
     try{legacySettings=JSON.parse(STORE.getItem('sk.vault.settings'))||{}}catch(_){}
     const legacyAuth=(S.settings.pinSalt&&S.settings.pinHash)?{v:1,kdf:'PBKDF2-SHA256',iter:PBKDF2_ITER,salt:S.settings.pinSalt,hash:S.settings.pinHash,legacy:true}:null;
     const raw=STORE.getItem('sk.vault');
-    if(!raw){this.auth=legacyAuth;this.folders=legacyFolders;this.settings=Object.assign({},VAULT_DEF,legacySettings);lhMigrate125(this.settings);this.legacyMeta=!!(legacyFolders.length||Object.keys(legacySettings).length||legacyAuth);return;}
+    if(!raw){this.auth=legacyAuth;this.folders=legacyFolders;this.settings=Object.assign({},VAULT_DEF,legacySettings);lhMigrate125(this.settings);migrateVaultFolderSort(this.settings);this.legacyMeta=!!(legacyFolders.length||Object.keys(legacySettings).length||legacyAuth);this._needsMigration=this.legacyMeta;STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY);this.categoryCounts=Object.assign({},EMPTY_VAULT_COUNTS);renderVaultGateSummary();return;}
     try{
       const obj=JSON.parse(raw);
       if(obj&&obj.__enc===1){
         this.encrypted=true;this._blob=obj;this.format=Number(obj.fmt)||1;this.auth=obj.auth||legacyAuth;
+        if(typeof obj.iv!=='string'||typeof obj.ct!=='string'||!this.auth||typeof this.auth.salt!=='string'||typeof this.auth.hash!=='string'){this.categoryCounts=null;try{STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY)}catch(_){}}
         if(this.format<2){this.folders=legacyFolders;this.settings=Object.assign({},VAULT_DEF,legacySettings);lhMigrate125(this.settings);this.legacyMeta=true;}
+        this._needsMigration=this.format<3||!authUsesSplitKdf(this.auth);
       }else if(Array.isArray(obj)){
         /* Legacy plaintext is never rewritten until the user proves the PIN and encryption succeeds. */
-        this.notes=obj;this.folders=legacyFolders;this.settings=Object.assign({},VAULT_DEF,legacySettings);lhMigrate125(this.settings);this.auth=legacyAuth;this.legacyMeta=true;
-      }
-    }catch(_){this.notes=[];}
+        this.notes=obj;this.folders=legacyFolders;this.settings=Object.assign({},VAULT_DEF,legacySettings);lhMigrate125(this.settings);this.auth=legacyAuth;this.legacyMeta=true;this._needsMigration=true;this.categoryCounts=null;try{STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY)}catch(_){}
+      }else{this.categoryCounts=null;try{STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY)}catch(_){}}
+    }catch(_){this.notes=[];this.categoryCounts=null;try{STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY)}catch(_){}}
+    if(migrateVaultFolderSort(this.settings))this._needsMigration=true;
+    renderVaultGateSummary();
   },
   async decryptInto(key){
-    if(!this.encrypted||!this._blob){this.key=key;return true;}
+    if(!this.encrypted||!this._blob){
+      this.key=key;this._needsMigration=true;
+      if(normalizeVaultNoteCategories(this.notes))this._needsMigration=true;
+      if(migrateVaultFolderSort(this.settings))this._needsMigration=true;
+      this.categoryCounts=vaultCategoryCounts(this.notes);writeVaultCategoryCounts(this.categoryCounts);renderVaultGateSummary();return true;
+    }
     try{
       const json=await aesDecrypt(key,this._blob);const data=JSON.parse(json);
       if(this.format>=2){
@@ -6984,19 +7179,28 @@ const VLT={
         this.notes=data.notes;this.folders=data.folders;this.settings=Object.assign({},VAULT_DEF,data.settings);lhMigrate125(this.settings);this.photolinks=(data.photolinks&&typeof data.photolinks==='object')?data.photolinks:{};if(this.settings.fontWeight==='l')this.settings.fontWeight='n';   /* (v7.5.2 요청3) */
       }else if(Array.isArray(data)){this.notes=data;this.legacyMeta=true;}
       else throw new Error('invalid legacy vault');
-      this.settings.unlockMinutes=0;if(!['1','5','15','30'].includes(String(this.settings.vaultAutoLock)))this.settings.vaultAutoLock='5';this.key=key;return true;
-    }catch(_){this.key=null;return false;}
+      if(normalizeVaultNoteCategories(this.notes))this._needsMigration=true;
+      if(migrateVaultFolderSort(this.settings))this._needsMigration=true;
+      if(this.format<3||!authUsesSplitKdf(this.auth)||this.legacyMeta)this._needsMigration=true;
+      this.settings.unlockMinutes=0;if(!['1','5','15','30'].includes(String(this.settings.vaultAutoLock)))this.settings.vaultAutoLock='5';this.key=key;
+      this.categoryCounts=vaultCategoryCounts(this.notes);writeVaultCategoryCounts(this.categoryCounts);renderVaultGateSummary();return true;
+    }catch(_){this.key=null;this.notes=[];this.folders=[];this.photolinks={};this.categoryCounts=null;try{STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY)}catch(__){}renderVaultGateSummary();return false;}
   },
   persist(){
-    if(!this.key||!this.auth){toast(L('Vault가 잠겨 저장하지 않았습니다','Vault is locked; nothing was saved'));return Promise.resolve(false);}
+    if(!this.key||!this.auth||!authUsesSplitKdf(this.auth)){toast(L('Vault 인증 또는 잠금 상태를 확인할 수 없어 저장하지 않았습니다','Vault could not be saved because authentication is missing or outdated'));return Promise.resolve(false);}
+    normalizeVaultNoteCategories(this.notes);migrateVaultFolderSort(this.settings);
     const key=this.key,auth=JSON.parse(JSON.stringify(this.auth));
-    const payload=JSON.stringify({notes:this.notes,folders:this.folders,settings:Object.assign({},this.settings,{unlockMinutes:0}),photolinks:this.photolinks||{}});   /* (v7.6.0) 사진 참조 메타도 암호화 */
+    const payload=JSON.stringify({notes:this.notes,folders:this.folders,settings:Object.assign({},this.settings,{unlockMinutes:0}),photolinks:this.photolinks||{}});   /* (v9.0) categories/folders/photos stay inside ciphertext */
+    const counts=vaultCategoryCounts(this.notes);
     this._writeChain=this._writeChain.catch(()=>false).then(async()=>{
       try{
-        const blob=await aesEncrypt(key,payload);blob.__enc=1;blob.fmt=2;blob.auth=auth;
-        STORE.setItem('sk.vault',JSON.stringify(blob));
-        this.encrypted=true;this.format=2;this._blob=blob;this.legacyMeta=false;
-        scheduleAutoSnap();return true;
+        const blob=await aesEncrypt(key,payload);blob.__enc=1;blob.fmt=3;blob.auth=auth;
+        const serialized=JSON.stringify(blob);
+        try{STORE.setItem('sk.vault',serialized)}catch(first){if(!pruneOldestBackups(1))throw first;STORE.setItem('sk.vault',serialized)}
+        this.encrypted=true;this.format=3;this._blob=blob;this.legacyMeta=false;this._needsMigration=false;this.categoryCounts=counts;
+        let countsSaved=writeVaultCategoryCounts(counts);if(!countsSaved&&typeof pruneOldestBackups==='function'&&pruneOldestBackups(1))countsSaved=writeVaultCategoryCounts(counts);
+        if(!countsSaved){try{STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY)}catch(_){}if(!this._countSaveWarned){this._countSaveWarned=true;toast(L('Vault는 저장했지만 잠금 화면의 분류별 개수 업데이트에 실패했습니다. 저장 공간을 확인하세요.','The Vault was saved, but locked category counts could not be updated. Check storage space.'));}}else this._countSaveWarned=false;
+        renderVaultGateSummary();scheduleAutoSnap();return true;
       }catch(e){toast(L('Vault 저장 실패 — 기존 암호문은 유지했습니다','Vault save failed — the previous ciphertext was retained'));return false;}
     });
     return this._writeChain;
@@ -7005,46 +7209,25 @@ const VLT={
   persistSettings(){return this.persist();},
   autoLockValue(){const v=String((this.settings&&this.settings.vaultAutoLock)||'5');return ['1','5','15','30'].includes(v)?v:'5';},
   clearAutoLock(){clearTimeout(this._autoTimer);this._autoTimer=null;this._autoUntil=0;},
-  armAutoLock(){this.clearAutoLock();const m=parseInt(this.autoLockValue(),10)||0;if(!m||!this.key)return;this._autoUntil=Date.now()+m*60000;this._autoTimer=setTimeout(()=>{if(this.key){toast(L('Vault 시간이 만료되어 잠갔습니다.','Vault auto-lock time expired.'));this.leave();}},m*60000);this.persistSession();},   /* (v7.5.3 요청1) 데드라인 갱신마다 세션 저장 */
+  armAutoLock(){this.clearAutoLock();const m=parseInt(this.autoLockValue(),10)||0;if(!m||!this.key)return;this._autoUntil=Date.now()+m*60000;this._autoTimer=setTimeout(()=>{if(this.key){toast(L('Vault 시간이 만료되어 잠갔습니다.','Vault auto-lock time expired.'));this.leave();}},m*60000);},   /* (v9.0) page-local timer only; reload always requires reauthentication */
   async setAutoLock(v){if(!['1','5','15','30'].includes(String(v)))return;const old=this.settings.vaultAutoLock;this.settings.vaultAutoLock=String(v);if(!(await this.persist())){this.settings.vaultAutoLock=old;toast(L('자동 잠금 설정을 저장하지 못했습니다.','Could not save auto-lock setting.'));return;}this.armAutoLock();toast(L('Vault 자동 잠금을 '+v+'분으로 설정했습니다.','Vault auto-lock set to '+v+' minutes.'));},
   wipe(){
-    this.notes=[];this.folders=[];this.photolinks={};this.settings=Object.assign({},VAULT_DEF);this.key=null;this.auth=null;this.encrypted=false;this.format=0;this._blob=null;this._keyBits=null;this.legacyMeta=false;this.failCount=0;this.lockUntil=0;this.clearAutoLock();this.pendingTransfer=null;
-    try{STORE.removeItem('sk.vault');STORE.removeItem('sk.vault.folders');STORE.removeItem('sk.vault.settings');STORE.removeItem('sk.vault.rate');STORE.removeItem('sk.vault.session');}catch(_){}
-    S.settings.pinHash=null;S.settings.pinSalt=null;
+    this.notes=[];this.folders=[];this.photolinks={};this.settings=Object.assign({},VAULT_DEF);this.key=null;this.auth=null;this.encrypted=false;this.format=0;this._blob=null;this.legacyMeta=false;this._needsMigration=false;this.categoryCounts=Object.assign({},EMPTY_VAULT_COUNTS);this.failCount=0;this.lockUntil=0;this.clearAutoLock();this.pendingTransfer=null;
+    try{STORE.removeItem('sk.vault');STORE.removeItem('sk.vault.folders');STORE.removeItem('sk.vault.settings');STORE.removeItem('sk.vault.rate');STORE.removeItem('sk.vault.session');STORE.removeItem(VAULT_CATEGORY_COUNTS_KEY);}catch(_){}
+    S.settings.pinHash=null;S.settings.pinSalt=null;renderVaultGateSummary();
   },
   async init(){
-    this.load();
-    /* (v7.5.3 요청1) 데드라인이 남았으면 웜 세션을 복구한다 — 실제 기기의 페이지 새로고침/앱 재시작에도 암호를 다시 묻지 않는다.
-       복구는 반드시 암호문 GCM 복호화 성공(=키 검증) 후에만; 변조/만료된 세션은 삭제한다. */
-    try{
-      if(this.encrypted&&this._blob&&!this.key){
-        const raw=STORE.getItem('sk.vault.session');
-        if(raw){
-          const s=JSON.parse(raw);
-          if(s&&s.k&&Number(s.t)>Date.now()){
-            const k=await b64ToKey(s.k);
-            if(await this.decryptInto(k)){
-              this._autoUntil=Number(s.t);
-              this._autoTimer=setTimeout(()=>{if(this.key){toast(L('Vault 시간이 만료되어 잠갔습니다.','Vault auto-lock time expired.'));this.leave();}},Math.max(1000,this._autoUntil-Date.now()));
-            }else{STORE.removeItem('sk.vault.session');}
-          }else{STORE.removeItem('sk.vault.session');}
-        }
-      }
-    }catch(_){try{STORE.removeItem('sk.vault.session');}catch(_2){}}
+    /* (v9.0) Discard any v8.3 raw-key warm session before loading. The key is page-memory-only. */
+    this.clearSession();this.load();
     this.settings.font=migFont(this.settings.font);
     if(this.settings.fontWeight==='l')this.settings.fontWeight='n';   /* (v7.5.2 요청3) */
-  },
-  /* (v7.5.3 요청1) 웜 세션(키 자료+데드라인) 저장/삭제 — 데드라인까지만 유효. 트레이드오프는 SECURITY_NOTES. */
-  persistSession(){
-    try{
-      if(!this.key||!this._keyBits||!this._autoUntil)return;
-      STORE.setItem('sk.vault.session',JSON.stringify({v:1,k:btoa(String.fromCharCode.apply(null,this._keyBits)),t:this._autoUntil}));
-    }catch(_){}
+    if(migrateVaultFolderSort(this.settings))this._needsMigration=true;
+    renderVaultGateSummary();
   },
   clearSession(){try{STORE.removeItem('sk.vault.session');}catch(_){}},
   open(){
-    /* v7.5.2 — warmpath 진입 전에 deadline 점검: 타이머가 백그라운드에서 동결되어
-       실제 만료를 넘긴 세션(예: 화면 오프 중 1분 설정)은 즉시 잠금 후 게이트로 */
+    renderVaultGateSummary();
+    /* v9.0: an unlocked key only lives in this page's memory; a reload cannot resume it. */
     if(this.key&&this.auth){
       if(this._autoUntil&&Date.now()>this._autoUntil){this.leave();}
       else{this.enter();return;}
@@ -7061,7 +7244,7 @@ const VLT={
     ui.vault=false;ui.view=S.settings.view||'grid';ui.folder='';ui.nofolder=true;ui.trash=false;ui.search='';$('#search').value='';ui.editingId=null;exitSel();scheduleReminders();render();   /* (v7.9.3) 나가면 '노트' */toast(L('Vault는 설정한 자동 잠금 시간까지 잠금 해제 상태입니다.','Vault remains unlocked until the selected auto-lock time.'));notifyActivityEnd();
   },
   leave(){
-    this.clearAutoLock();this.clearSession();this._keyBits=null;this.pendingTransfer=null;this.photolinks={};   /* (v7.6.0) */   /* (v7.5.3 요청1) 잠김 = 세션 소멸 */
+    this.clearAutoLock();this.clearSession();this.pendingTransfer=null;this.photolinks={};   /* (v7.6.0) page-memory key is dropped on lock */
     const eo=$('#edOverlay');
     closeFolderOverlayNow();
     {const fl=$('#fhFolderGrid'),fn=$('#folderDetailGrid'),fs=$('#fhSelectList'),ft=$('#fhTrashList');if(fl)fl.textContent='';if(fn)fn.textContent='';if(fs)fs.textContent='';if(ft)ft.textContent='';}
@@ -7078,11 +7261,10 @@ const VLT={
     }
     const v=vGatePlain.trim();if(!v){toast(tr('Enter the password','dlg_pin_enter'));return}   /* (v7.9.1) 생성 대화상자와 동일하게 앞뒤 공백 제거 */
     if(this.failCount>=5&&Date.now()<this.lockUntil){const sec=Math.ceil((this.lockUntil-Date.now())/1000);{const m=L(`너무 여러 번 틀렸습니다. ${sec}초 후 다시 시도하세요.`,`Too many attempts. Try again in ${sec}s.`);toast(m);vGateError(m);}return;}
-    const ok=eqConst(await pinHash(v,this.auth.salt),this.auth.hash);
-    if(!ok){this.failCount=(this.failCount||0)+1;if(this.failCount>=5)this.lockUntil=Date.now()+Math.min(300000,5000*Math.pow(2,this.failCount-5));try{STORE.setItem('sk.vault.rate',JSON.stringify({fails:this.failCount,until:this.lockUntil}));}catch(_){}vGateClear();{const left=Math.max(0,5-this.failCount);vGateError(left>0?tr('Wrong password · {n} attempts left','gate_left').replace('{n}',left):tr('Wrong password','dlg_pin_wrong'));}return;}
-    this.failCount=0;this.lockUntil=0;try{STORE.removeItem('sk.vault.rate');}catch(_){}const key=await pinKey(v,this.auth.salt);
-    try{this._keyBits=new Uint8Array(await pbkdf2Bits(v,this.auth.salt,256));}catch(_){}
-    const good=await this.decryptInto(key);
+    let verified=null;try{verified=await verifyVaultPassword(v,this.auth,this.format)}catch(_){}
+    if(!verified){this.failCount=(this.failCount||0)+1;if(this.failCount>=5)this.lockUntil=Date.now()+Math.min(300000,5000*Math.pow(2,this.failCount-5));try{STORE.setItem('sk.vault.rate',JSON.stringify({fails:this.failCount,until:this.lockUntil}));}catch(_){}vGateClear();{const left=Math.max(0,5-this.failCount);vGateError(left>0?tr('Wrong password · {n} attempts left','gate_left').replace('{n}',left):tr('Wrong password','dlg_pin_wrong'));}return;}
+    this.failCount=0;this.lockUntil=0;try{STORE.removeItem('sk.vault.rate');}catch(_){}
+    const good=await this.decryptInto(verified.key);
     if(!good){toast(L('Vault를 열 수 없습니다(데이터 손상)','Could not decrypt the vault (data damaged)'));return}
     /* Old 4-digit vault passwords are accepted once only to unlock existing data, then replaced before migration. */
     if(String(v).length<8){
@@ -7091,8 +7273,9 @@ const VLT={
       const np2=await dlg(L('새 비밀번호를 다시 입력하세요:','Enter the new password again:'),{input:true,password:true,okText:L('확인','OK')});
       if(np!==np2){this.key=null;this.notes=[];this.folders=[];toast(L('새 비밀번호가 일치하지 않습니다. 기존 데이터는 바꾸지 않았습니다.','New passwords do not match; existing data was not changed.'));return;}
       try{await setVaultPin(np,true);}catch(_){this.key=null;this.notes=[];this.folders=[];toast(L('Vault 이전 저장에 실패했습니다. 기존 데이터를 유지했습니다.','Vault migration failed; existing data was retained.'));return;}
-    }else if(!this.encrypted||this.format<2||this.legacyMeta){
-      if(!(await this.persist())){toast(L('Vault 이관 저장에 실패했습니다. 기존 데이터를 유지했습니다.','Vault migration failed; previous data was retained.'));return;}
+    }else if(this._needsMigration||verified.needsUpgrade||!this.encrypted||this.format<3||!authUsesSplitKdf(this.auth)){
+      try{await setVaultPin(v,true);}
+      catch(_){this.key=null;this.notes=[];this.folders=[];this.photolinks={};toast(L('Vault 이관 저장에 실패했습니다. 기존 암호문과 데이터는 유지했습니다.','Vault migration could not be saved; the previous encrypted data was retained.'));return;}
       if(S.settings.pinHash||S.settings.pinSalt){S.settings.pinHash=null;S.settings.pinSalt=null;save();}
       try{STORE.removeItem('sk.vault.folders');STORE.removeItem('sk.vault.settings');}catch(_){}this.legacyMeta=false;
     }
@@ -7497,7 +7680,7 @@ function makeTutorialOnce(){
        사용자가 내용을 고치면 그때부터 일반 노트처럼 dirty가 되어 올라간다. */
     const f={id:uid(),name:ko?'튜토리얼':'Tutorial',color:4,createdAt:now,_synced:true,deleted:false};
     const guide={id:uid(),folder:f.id,color:4,type:'note',title:ko?'SoonNote 사용 설명서':'SoonNote User Guide',
-      content:ko?'<p><b>환영합니다!</b></p><p>SoonNote는 빠르고 단순한 텍스트 노트앱입니다. 이 노트와 폴더는 언제든 지워도 됩니다.</p><p><b>1. 새 노트</b></p><p>• 하단의 ＋ 를 누르면 새 메모, ☑ 를 누르면 체크리스트가 만들어집니다.</p><p>• 노트는 입력하는 즉시 자동 저장됩니다. 저장 버튼이 없습니다.</p><p><b>2. 제목</b></p><p>• 제목을 비워 두면 본문의 첫째 줄이 목록에서 제목처럼 보이고, 저장 시 \'제목 없음\'으로 표시됩니다.</p><p>• 제목 칸을 한 번 누르면 본문 첫째 줄이 제목으로 자동 입력됩니다.</p><p>• 제목 칸을 두 번 톡톡 누르면 제목 전체가 선택되어 바로 새 제목을 쓸 수 있습니다.</p><p>• 폴더 화면에서 폴더 이름을 한 번 누르면 그 자리에서 이름을 바꿀 수 있습니다.</p><p><b>3. 글자 꾸미기 (T 버튼)</b></p><p>• 글자를 선택한 뒤 편집기 하단의 T 를 누르면 굵게 · 밑줄 · 글자색을 바꿀 수 있습니다.</p><p>• 글자 크기·굵기·자간·줄간격은 설정에서 앱 전체에 한 번에 적용됩니다.</p><p><b>4. 웹 주소</b></p><p>• https:// 로 시작하는 주소를 쓰고 줄바꿈하면 파란 링크가 됩니다. 보기 상태에서 누르면 열립니다.</p><p><b>5. 폴더와 이동</b></p><p>• 하단의 폴더 를 눌러 폴더 화면을 엽니다. 상단 ＋ 로 새 폴더를 만듭니다.</p><p>• 노트를 열고 상단 ⋮ → 이동 으로 다른 폴더, 첫 화면, Vault로 옮길 수 있습니다.</p><p>• 첫 화면에서 노트를 길게 누르면 여러 개를 선택해 한꺼번에 옮기거나 지울 수 있습니다.</p><p><b>6. 색상</b></p><p>• 노트마다 5가지 파스텔 색 중 하나를 고를 수 있습니다. 설정에서 새 노트의 기본 색을 정할 수 있습니다.</p><p><b>7. 검색</b></p><p>• 상단 검색창에 단어를 넣으면 제목과 본문에서 찾아 표시합니다.</p><p><b>8. 상단 고정 · 알림</b></p><p>• ⋮ → 상단 고정 으로 중요한 노트를 맨 위에 둡니다.</p><p>• ⋮ → 알림 설정 으로 원하는 시각에 알림을 받을 수 있습니다.</p><p><b>9. 노트 정보</b></p><p>• ⋮ → 노트 정보 에서 노트가 있는 폴더, 만든 날짜, 마지막 수정 시각, 글자 수를 볼 수 있습니다.</p><p><b>10. Vault (비밀 노트)</b></p><p>• 하단 🔐 를 눌러 Vault를 엽니다. 처음 한 번 비밀번호(8자 이상)를 정합니다.</p><p>• Vault 노트는 기기 안에서 암호화되어 저장됩니다. 비밀번호를 잊으면 복구할 수 없습니다.</p><p>• 설정에서 자동 잠금 시간을 정할 수 있습니다.</p><p><b>11. 사진</b></p><p>• 편집 중 📷 로 사진을 연결하면 사진 자체가 아니라 연결 정보만 저장되어 노트가 가벼운 상태로 유지됩니다.</p><p><b>12. 휴지통</b></p><p>• 지운 노트는 휴지통에 보관되며, 폴더 화면의 휴지통에서 복원하거나 영구 삭제할 수 있습니다.</p><p><b>13. 설정</b></p><p>• 하단 ⚙ 에서 테마, 첫 화면(전체/노트/폴더), 글자 크기·굵기·자간·줄간격, 노트박스 크기(한 줄 개수 — 첫 화면·폴더·Vault 공통), 언어를 바꿉니다.</p><p>• 설정은 화면을 닫으면 자동 저장됩니다.</p><p><b>14. 백업 (중요)</b></p><p>• <b>자동 백업</b>: 노트를 고칠 때마다 앱이 스스로 백업본(스냅샷)을 만듭니다(최소 5분 간격, 최근 12개). <b>단, 이 기기 안에만 저장됩니다.</b> Google Drive 같은 클라우드로 자동으로 올라가지는 않습니다.</p><p>• <b>수동 백업(💾 백업하기)</b>: 기기 안 목록에 저장 + 백업 파일(.json)을 <b>폰의 다운로드 폴더</b>에 저장합니다. (Drive가 아닙니다.)</p><p>• <b>클라우드에 두려면(📤 백업 파일 내보내기)</b>: 폰에서는 공유 창이 열립니다. 여기서 <b>\'Drive에 저장\'</b>(또는 메일·메시지)을 고르면 Google Drive에 실제로 저장됩니다. PC에서는 저장 위치를 직접 고릅니다. 중요한 노트가 있다면 <b>이 방법으로 가끔 내보내 두세요.</b></p><p>• <b>Vault도 함께 백업됩니다</b>: 자동·수동 백업 모두 Vault 노트를 포함하지만, <b>암호화된 상태 그대로</b> 담깁니다. 백업 파일을 열어도 Vault 내용은 보이지 않으며, 복구할 때 그 백업 당시의 Vault 비밀번호가 필요합니다. 비밀번호 없이는 누구도(개발자도) 풀 수 없습니다.</p><p>• <b>복구</b>: 설정 → ♻️ 복구하기에서 기기 안의 백업 목록을 고르거나 백업 파일을 불러옵니다. 일반 노트는 기존 노트와 합쳐지고(더 최근 것이 유지), Vault는 암호화된 묶음째로 되살아납니다.</p><p>• <b>주의</b>: 앱을 삭제하거나 앱 데이터를 지우면 기기 안의 자동 백업도 함께 사라집니다. 중요한 노트는 가끔 수동 백업으로 파일을 받아 다른 곳에 보관하세요.</p><p><b>15. 동기화 (PC ↔ 휴대폰)</b></p><p>• 설정 → 계정에 로그인하면 일반 노트가 PC와 휴대폰 사이에서 동기화됩니다. 다른 기기에서 동시에 고친 내용은 지워지지 않고 \'사본\'으로 보존됩니다.</p><p>• <b>Vault 노트는 동기화되지 않습니다.</b> Vault는 이 기기 안에서만 암호화되어 보관되므로, 다른 기기로 옮기려면 백업 파일로 복구하세요.</p><p><b>16. 뒤로 가기</b></p><p>• 휴대폰의 뒤로 가기 버튼은 열려 있는 화면을 한 겹씩 닫습니다. 첫 화면에서 두 번 누르면 앱이 종료됩니다.</p>':'<p><b>Welcome!</b></p><p>SoonNote is a fast, simple text note app. You can delete this note and folder at any time.</p><p><b>1. New notes</b></p><p>• Tap ＋ at the bottom for a new note, or ☑ for a checklist.</p><p>• Notes save automatically as you type. There is no Save button.</p><p><b>2. Titles</b></p><p>• If you leave the title empty, the first line of the note is shown in the list and saved as \'No title\'.</p><p>• Tap the title box once to fill it with the first line of the note.</p><p>• Double-tap the title box to select the whole title and type a new one.</p><p>• In the folder screen, tap a folder name once to rename it in place.</p><p><b>3. Text style (T button)</b></p><p>• Select text, then tap T at the bottom of the editor for bold, underline and text color.</p><p>• Font size, weight, letter spacing and line spacing are set once for the whole app in Settings.</p><p><b>4. Web links</b></p><p>• Type an address starting with https:// and press Enter — it becomes a blue link. Tap it in view mode to open.</p><p><b>5. Folders and moving</b></p><p>• Tap Folders at the bottom to open the folder screen. Use ＋ at the top to create a folder.</p><p>• Open a note and use ⋮ → Move to move it to another folder, the first screen, or the Vault.</p><p>• Long-press a note on the first screen to select several and move or delete them together.</p><p><b>6. Colors</b></p><p>• Each note can use one of 5 pastel colors. The default color for new notes is set in Settings.</p><p><b>7. Search</b></p><p>• Type in the search box at the top to find words in titles and content.</p><p><b>8. Pin · Reminder</b></p><p>• ⋮ → Pin to top keeps important notes at the top.</p><p>• ⋮ → Reminder notifies you at a chosen time.</p><p><b>9. Note info</b></p><p>• ⋮ → Note info shows the folder, created date, last edited time and character count.</p><p><b>10. Vault (private notes)</b></p><p>• Tap 🔐 at the bottom to open the Vault. Set a password (8+ characters) the first time.</p><p>• Vault notes are encrypted on the device. If you forget the password it cannot be recovered.</p><p>• Auto-lock time can be set in Settings.</p><p><b>11. Photos</b></p><p>• Linking a photo with 📷 stores only a reference, not the photo itself, so notes stay small.</p><p><b>12. Trash</b></p><p>• Deleted notes go to the Trash in the folder screen, where they can be restored or deleted forever.</p><p><b>13. Settings</b></p><p>• Use ⚙ at the bottom for theme, start screen (All/Notes/Folders), font size·weight·letter spacing·line spacing, box size (notes per row — same for first screen, folders and Vault) and language.</p><p>• Settings are saved automatically when you close the screen.</p><p><b>14. Backup (important)</b></p><p>• <b>Automatic</b>: every time you change notes, the app saves a backup snapshot by itself (at least 5 minutes apart, latest 12). <b>It stays on this device only</b> — it is not uploaded to Google Drive or any cloud.</p><p>• <b>Manual (💾 Back up)</b>: saves to the on-device list + writes a backup file (.json) to the <b>phone Downloads folder</b> (not Drive).</p><p>• <b>To keep a copy in the cloud (📤 Share backup file)</b>: on a phone the share sheet opens — choose <b>\'Save to Drive\'</b> (or email/messages) and the file really goes to Google Drive. On PC you pick the location. <b>Do this now and then for important notes.</b></p><p>• <b>The Vault is included</b>: both automatic and manual backups contain your Vault notes, but <b>still encrypted</b>. Opening the file does not reveal Vault content, and restoring requires the Vault password from that time. Nobody (not even the developer) can open it without the password.</p><p>• <b>Restore</b>: Settings → ♻️ Restore lets you pick a backup from the device list or load a backup file. Normal notes are merged (newer version kept); the Vault is restored as one encrypted bundle.</p><p>• <b>Caution</b>: uninstalling the app or clearing its data also deletes the on-device automatic backups. Take a manual backup file now and then and keep it somewhere else.</p><p><b>15. Sync (PC ↔ phone)</b></p><p>• Sign in under Settings → Account to sync normal notes between PC and phone. Edits made on two devices at once are kept as a \'copy\', never lost.</p><p>• <b>Vault notes are not synced.</b> The Vault stays encrypted on this device only; to move it to another device, restore from a backup file.</p><p><b>16. Back button</b></p><p>• The phone\'s Back button closes one screen at a time. Press twice on the first screen to exit.</p>',items:[],pinned:false,createdAt:now,updatedAt:now,deleted:false,dirty:false,_synced:true,_tutorial:true};
+      content:ko?'<p><b>환영합니다!</b></p><p>SoonNote는 빠르고 단순한 텍스트 노트앱입니다. 이 노트와 폴더는 언제든 지워도 됩니다.</p><p><b>첫 화면 필터와 정렬</b></p><p>• 모든 노트 · 최근 · 체크리스트 필터를 사용합니다. 최근은 기간 제한 없이 수정 시각순입니다. 정렬 메뉴에서 색상순·최근 수정순·만든 날짜순·제목순·수동 정렬을 고를 수 있습니다.</p><p><b>1. 새 노트</b></p><p>• 하단의 ＋ 를 누르면 새 메모, ☑ 를 누르면 체크리스트가 만들어집니다.</p><p>• 노트는 입력하는 즉시 자동 저장됩니다. 저장 버튼이 없습니다.</p><p><b>2. 제목</b></p><p>• 제목을 비워 두면 본문의 첫째 줄이 목록에서 제목처럼 보이고, 저장 시 \'제목 없음\'으로 표시됩니다.</p><p>• 제목 칸을 한 번 누르면 본문 첫째 줄이 제목으로 자동 입력됩니다.</p><p>• 제목 칸을 두 번 톡톡 누르면 제목 전체가 선택되어 바로 새 제목을 쓸 수 있습니다.</p><p>• 폴더 화면에서 폴더 이름을 한 번 누르면 그 자리에서 이름을 바꿀 수 있습니다.</p><p><b>3. 글자 꾸미기 (T 버튼)</b></p><p>• 글자를 선택한 뒤 편집기 하단의 T 를 누르면 굵게 · 밑줄 · 글자색을 바꿀 수 있습니다.</p><p>• 글자 크기·굵기·자간·줄간격은 설정에서 앱 전체에 한 번에 적용됩니다.</p><p><b>4. 웹 주소</b></p><p>• https:// 로 시작하는 주소를 쓰고 줄바꿈하면 파란 링크가 됩니다. 보기 상태에서 누르면 열립니다.</p><p><b>5. 폴더와 이동</b></p><p>• 하단의 폴더 를 눌러 폴더 화면을 엽니다. 상단 ＋ 로 새 폴더를 만듭니다.</p><p>• 노트를 열고 상단 ⋮ → 이동 으로 다른 폴더, 첫 화면, Vault로 옮길 수 있습니다.</p><p>• 폴더 목록 ⋮은 최근 활동·색상순·제목순을, 폴더 안 노트는 최근·색상순·제목순을 지원합니다. 최근 활동은 폴더 안의 최신 수정 노트를 기준으로 합니다.</p><p>• 첫 화면에서 노트를 길게 누르면 여러 개를 선택해 한꺼번에 옮기거나 지울 수 있습니다.</p><p><b>6. 색상</b></p><p>• 노트마다 5가지 파스텔 색 중 하나를 고를 수 있습니다. 설정에서 새 노트의 기본 색을 정할 수 있습니다.</p><p><b>7. 검색</b></p><p>• 상단 검색창에 단어를 넣으면 제목과 본문에서 찾아 표시합니다.</p><p><b>8. 상단 고정 · 알림</b></p><p>• ⋮ → 상단 고정 으로 중요한 노트를 맨 위에 둡니다.</p><p>• ⋮ → 알림 설정 으로 원하는 시각에 알림을 받을 수 있습니다.</p><p><b>9. 노트 정보</b></p><p>• ⋮ → 노트 정보 에서 노트가 있는 폴더, 만든 날짜, 마지막 수정 시각, 글자 수를 볼 수 있습니다.</p><p><b>10. Vault (비밀 노트)</b></p><p>• 하단 🔐 를 눌러 Vault를 엽니다. 처음 한 번 비밀번호(8자 이상)를 정합니다.</p><p>• Vault 노트는 기기 안에서 암호화되어 저장됩니다. 비밀번호를 잊으면 복구할 수 없습니다.</p><p>• 새로고침이나 앱 재시작 뒤에는 비밀번호를 다시 입력합니다. 자동 잠금 시간은 열린 화면에서 적용됩니다.</p><p>• 신분증 · 보험 · 차량 · 기타 분류를 편집기 ⋮에서 지정할 수 있습니다. 잠금 화면에는 분류별 노트 개수만 보이며, 기존 분류 없는 노트는 기타로 유지됩니다.</p><p><b>11. 사진</b></p><p>• 편집 중 📷 로 사진을 연결하면 사진 자체가 아니라 연결 정보만 저장되어 노트가 가벼운 상태로 유지됩니다.</p><p><b>12. 휴지통</b></p><p>• 지운 노트는 휴지통에 보관되며, 폴더 화면의 휴지통에서 복원하거나 영구 삭제할 수 있습니다.</p><p><b>13. 설정</b></p><p>• 하단 ⚙ 에서 테마, 첫 화면(전체/노트/폴더/최근/체크리스트), 글자 크기·굵기·자간·줄간격, 노트박스 크기(한 줄 개수 — 첫 화면·폴더·Vault 공통), 언어를 바꿉니다.</p><p>• 설정은 화면을 닫으면 자동 저장됩니다.</p><p><b>14. 백업 (중요)</b></p><p>• <b>자동 백업</b>: 노트를 고칠 때마다 앱이 스스로 백업본(스냅샷)을 만듭니다(예약 스냅샷은 최소 5분 간격이며 앱을 숨기거나 닫을 때 강제 저장은 더 일찍 실행될 수 있습니다. 최근 8개 + 최근 7일은 하루 1개씩 + 그 이전 4주는 주 1개씩 보관합니다). <b>단, 이 기기 안에만 저장됩니다.</b> Google Drive 같은 클라우드로 자동으로 올라가지는 않습니다.</p><p>• <b>수동 백업(💾 백업하기)</b>: 기기 안 목록에 저장 + 백업 파일(.json)을 <b>폰의 다운로드 폴더</b>에 저장합니다. (Drive가 아닙니다.)</p><p>• <b>클라우드에 두려면(📤 백업 파일 내보내기)</b>: 폰에서는 공유 창이 열립니다. 여기서 <b>\'Drive에 저장\'</b>(또는 메일·메시지)을 고르면 Google Drive에 실제로 저장됩니다. PC에서는 저장 위치를 직접 고릅니다. 중요한 노트가 있다면 <b>이 방법으로 가끔 내보내 두세요.</b></p><p>• <b>Vault도 함께 백업됩니다</b>: 자동·수동 백업 모두 Vault 노트를 포함하지만, <b>암호화된 상태 그대로</b> 담깁니다. 백업 파일을 열어도 Vault 내용은 보이지 않으며, 복구할 때 그 백업 당시의 Vault 비밀번호가 필요합니다. 비밀번호 없이는 누구도(개발자도) 풀 수 없습니다.</p><p>• <b>복구</b>: 설정 → ♻️ 복구하기에서 기기 안의 백업 목록을 고르거나 백업 파일을 불러옵니다. 일반 노트는 기존 노트와 합쳐지고(더 최근 것이 유지), Vault는 암호화된 묶음째로 되살아납니다.</p><p>• <b>주의</b>: 앱을 삭제하거나 앱 데이터를 지우면 기기 안의 자동 백업도 함께 사라집니다. 중요한 노트는 가끔 수동 백업으로 파일을 받아 다른 곳에 보관하세요.</p><p><b>15. 동기화 (PC ↔ 휴대폰)</b></p><p>• 설정 → 계정에 로그인하면 일반 노트가 PC와 휴대폰 사이에서 동기화됩니다. 다른 기기에서 동시에 고친 내용은 지워지지 않고 \'사본\'으로 보존됩니다.</p><p>• <b>Vault 노트는 동기화되지 않습니다.</b> Vault는 이 기기 안에서만 암호화되어 보관되므로, 다른 기기로 옮기려면 백업 파일로 복구하세요.</p><p><b>16. 뒤로 가기</b></p><p>• 휴대폰의 뒤로 가기 버튼은 열려 있는 화면을 한 겹씩 닫습니다. 첫 화면에서 두 번 누르면 앱이 종료됩니다.</p>':'<p><b>Welcome!</b></p><p>SoonNote is a fast, simple text note app. You can delete this note and folder at any time.</p><p><b>Home filters and sorting</b></p><p>• Use All notes · Recent · Checklists. Recent has no age cutoff and sorts by last edit. The sort menu offers Color, Last edited, Date created, Title, and Manual.</p><p><b>1. New notes</b></p><p>• Tap ＋ at the bottom for a new note, or ☑ for a checklist.</p><p>• Notes save automatically as you type. There is no Save button.</p><p><b>2. Titles</b></p><p>• If you leave the title empty, the first line of the note is shown in the list and saved as \'No title\'.</p><p>• Tap the title box once to fill it with the first line of the note.</p><p>• Double-tap the title box to select the whole title and type a new one.</p><p>• In the folder screen, tap a folder name once to rename it in place.</p><p><b>3. Text style (T button)</b></p><p>• Select text, then tap T at the bottom of the editor for bold, underline and text color.</p><p>• Font size, weight, letter spacing and line spacing are set once for the whole app in Settings.</p><p><b>4. Web links</b></p><p>• Type an address starting with https:// and press Enter — it becomes a blue link. Tap it in view mode to open.</p><p><b>5. Folders and moving</b></p><p>• Tap Folders at the bottom to open the folder screen. Use ＋ at the top to create a folder.</p><p>• Open a note and use ⋮ → Move to move it to another folder, the first screen, or the Vault.</p><p>• Folder lists sort by Recent activity, Color, or Title; notes inside a folder sort by Recent, Color, or Title. Recent activity uses the latest edit to a contained note.</p><p>• Long-press a note on the first screen to select several and move or delete them together.</p><p><b>6. Colors</b></p><p>• Each note can use one of 5 pastel colors. The default color for new notes is set in Settings.</p><p><b>7. Search</b></p><p>• Type in the search box at the top to find words in titles and content.</p><p><b>8. Pin · Reminder</b></p><p>• ⋮ → Pin to top keeps important notes at the top.</p><p>• ⋮ → Reminder notifies you at a chosen time.</p><p><b>9. Note info</b></p><p>• ⋮ → Note info shows the folder, created date, last edited time and character count.</p><p><b>10. Vault (private notes)</b></p><p>• Tap 🔐 at the bottom to open the Vault. Set a password (8+ characters) the first time.</p><p>• Vault notes are encrypted on the device. If you forget the password it cannot be recovered.</p><p>• After a page reload or app restart, enter the password again. Auto-lock applies while the page remains open.</p><p>• Use editor ⋮ to assign Identity, Insurance, Vehicle, or Other. While locked, only per-category note counts are shown; existing uncategorized notes remain Other.</p><p><b>11. Photos</b></p><p>• Linking a photo with 📷 stores only a reference, not the photo itself, so notes stay small.</p><p><b>12. Trash</b></p><p>• Deleted notes go to the Trash in the folder screen, where they can be restored or deleted forever.</p><p><b>13. Settings</b></p><p>• Use ⚙ at the bottom for theme, start screen (All/Notes/Folders/Recent/Checklists), font size·weight·letter spacing·line spacing, box size (notes per row — same for first screen, folders and Vault) and language.</p><p>• Settings are saved automatically when you close the screen.</p><p><b>14. Backup (important)</b></p><p>• <b>Automatic</b>: every time you change notes, the app saves a backup snapshot by itself (scheduled snapshots have a 5-minute floor (forced saves on hide/close may happen sooner); keeps the latest 8, then up to one per day for 7 days and one per week for the prior 4 weeks). <b>It stays on this device only</b> — it is not uploaded to Google Drive or any cloud.</p><p>• <b>Manual (💾 Back up)</b>: saves to the on-device list + writes a backup file (.json) to the <b>phone Downloads folder</b> (not Drive).</p><p>• <b>To keep a copy in the cloud (📤 Share backup file)</b>: on a phone the share sheet opens — choose <b>\'Save to Drive\'</b> (or email/messages) and the file really goes to Google Drive. On PC you pick the location. <b>Do this now and then for important notes.</b></p><p>• <b>The Vault is included</b>: both automatic and manual backups contain your Vault notes, but <b>still encrypted</b>. Opening the file does not reveal Vault content, and restoring requires the Vault password from that time. Nobody (not even the developer) can open it without the password.</p><p>• <b>Restore</b>: Settings → ♻️ Restore lets you pick a backup from the device list or load a backup file. Normal notes are merged (newer version kept); the Vault is restored as one encrypted bundle.</p><p>• <b>Caution</b>: uninstalling the app or clearing its data also deletes the on-device automatic backups. Take a manual backup file now and then and keep it somewhere else.</p><p><b>15. Sync (PC ↔ phone)</b></p><p>• Sign in under Settings → Account to sync normal notes between PC and phone. Edits made on two devices at once are kept as a \'copy\', never lost.</p><p>• <b>Vault notes are not synced.</b> The Vault stays encrypted on this device only; to move it to another device, restore from a backup file.</p><p><b>16. Back button</b></p><p>• The phone\'s Back button closes one screen at a time. Press twice on the first screen to exit.</p>',items:[],pinned:false,createdAt:now,updatedAt:now,deleted:false,dirty:false,_synced:true,_tutorial:true};
     const items=(ko?['왼쪽 네모를 눌러 완료 표시하기','항목 끝에서 Enter(줄바꿈)를 누르면 다음 항목이 생깁니다','항목을 비우고 Enter를 누르면 지워집니다',"상단 ⋮ → '메모로 전환' 으로 일반 메모로 바꿀 수 있습니다",'이 항목은 완료된 모습입니다']
       :['Tap the box on the left to mark done','Press Enter at the end of an item to add the next one','Empty an item and press Enter to remove it',"Use ⋮ → 'To note' to turn this into a plain note",'This item is shown as done']).map((t,i,a)=>({text:t,done:i===a.length-1}));
     const check={id:uid(),folder:f.id,color:4,type:'check',title:ko?'체크리스트 사용해 보기':'Try a checklist',content:'',items,pinned:false,createdAt:now-1,updatedAt:now-1,deleted:false,dirty:false,_synced:true,_tutorial:true};
@@ -7509,9 +7692,9 @@ makeTutorialOnce();
    규칙: 기존 '튜토리얼' 폴더/노트는 절대 건드리지 않는다. 매뉴얼은 별도 '매뉴얼' 폴더에, 노트마다 고정 키(_manual:'backup' 등)로 식별.
    MANUAL_VER 가 올라가면 내용이 바뀐 노트만 갱신하되, 사용자가 편집한 노트(dirty 또는 _manualHash 불일치)는 덮어쓰지 않고 그대로 둔다.
    로컬 전용(_synced:true, dirty:false) → 서버 동기화로 중복되지 않는다. */
-const MANUAL_KO=[["시작하기","<p><b>SoonNote에 오신 것을 환영합니다!</b></p> <p>SoonNote는 빠르고 단순한 노트앱입니다. 이 '매뉴얼' 폴더의 노트는 언제든 지워도 됩니다.</p> <p><b>첫 화면</b></p><p>• 노트가 색깔 상자(노트박스)로 늘어서 있습니다. 상자를 누르면 열립니다.</p><p>• 하단 ＋ : 새 메모 · ☑ : 새 체크리스트</p><p>• 상단 🔍 검색, 📁 폴더, ⋮ 메뉴, ⚙ 설정</p> <p><b>노트박스 한 줄 개수</b></p><p>• 설정 → 노트박스 크기, 또는 폴더·Vault의 ⋮ 메뉴에서 1~4개를 고릅니다. 첫 화면·폴더 안·Vault 모두 같은 값을 씁니다(기본 3).</p> <p><b>뒤로 가기</b></p><p>• 폰의 뒤로 가기 버튼은 열려 있는 창을 한 겹씩 닫습니다. 노트를 닫으면 자동 저장됩니다.</p> <p><b>다른 매뉴얼</b></p><p>• 노트 작성·편집 / 폴더와 정리 / Vault / 백업과 복구 / 동기화 / 설정·글꼴 — 이 폴더의 다른 노트를 보세요.</p>"],["노트 작성·편집","<p><b>새 노트</b></p><p>• ＋ 를 누르면 바로 씁니다. 제목을 비우면 '제목 없음'으로 저장됩니다.</p> <p><b>서식</b></p><p>• 글자를 드래그해 고른 뒤 도구줄에서 굵게·기울임·밑줄·색을 바꿉니다.</p><p>• 웹 주소(URL)를 쓰고 Enter를 누르면 파란 밑줄 링크가 됩니다.</p> <p><b>체크리스트</b></p><p>• 왼쪽 네모를 눌러 완료 표시. 항목 끝에서 Enter → 다음 항목. 빈 항목에서 Enter → 삭제.</p><p>• ⋮ → '메모로 전환' / '체크리스트로 전환'</p> <p><b>색상</b></p><p>• 노트 안 팔레트에서 5가지 파스텔 중 하나를 고릅니다. 첫 화면에서는 색상순 정렬도 됩니다.</p> <p><b>고정 알림</b></p><p>• ⋮ → 📌 고정 : 알림창에 노트를 붙여 둡니다(고정 해제 전까지 유지).</p> <p><b>노트 정보</b></p><p>• ⋮ → ⓘ 노트 정보 : 만든 시각·수정 시각·글자 수.</p> <p><b>휴지통</b></p><p>• 지운 노트는 휴지통에 30일 보관 후 자동 삭제됩니다. 그 전엔 되살릴 수 있습니다.</p>"],["폴더와 정리","<p><b>폴더 만들기</b></p><p>• 상단 📁 → ＋ 새 폴더. 이름과 색(5색)을 정합니다.</p> <p><b>노트를 폴더로 옮기기</b></p><p>• 노트 안 ⋮ → '이동' → 폴더 선택.</p><p>• 여러 개 한꺼번에: 첫 화면·폴더 화면에서 ⋮ → '노트 이동' → 체크 → 이동.</p> <p><b>폴더 화면</b></p><p>• 폴더를 누르면 그 안의 노트만 보입니다. 상단 제목을 누르면 바로 이름 변경.</p><p>• ⋮ 메뉴: 노트박스 크기 · 폴더 색상 · 이름 변경 · 폴더를 휴지통으로</p> <p><b>정렬</b></p><p>• 폴더 목록 ⋮ → 정렬 기준(색상순 · 이름순 · 최근 만든 순 · 노트 많은 순)</p> <p><b>폴더 삭제</b></p><p>• 폴더를 휴지통으로 보내도 안의 노트는 지워지지 않고 '폴더 없음'으로 남습니다.</p>"],["Vault (비밀 노트)","<p><b>Vault란</b></p><p>• 비밀번호로 잠기는 별도 공간입니다. Vault 노트는 <b>이 기기 안에서 암호화(AES-256)되어 저장</b>되며, 비밀번호 없이는 누구도(개발자도) 열 수 없습니다.</p> <p><b>처음 만들기</b></p><p>• 첫 화면 ⋮ → Vault → 비밀번호 8자 이상 설정(문장형 추천). <b>잊으면 복구할 방법이 없습니다.</b></p> <p><b>자동 잠금</b></p><p>• Vault ⋮ 또는 설정에서 1·5·15·30분을 고릅니다. 앱을 벗어나면 시간이 지난 뒤 다시 비밀번호를 묻습니다.</p> <p><b>노트 옮기기</b></p><p>• 일반 노트 ⋮ → '이동' → Vault 를 고르면 암호화되어 들어갑니다. 반대로도 가능합니다.</p> <p><b>동기화되지 않음</b></p><p>• Vault 노트는 서버로 올라가지 않습니다. 다른 기기로 옮기려면 '백업과 복구' 매뉴얼의 백업 파일을 쓰세요.</p> <p><b>비밀번호 변경</b></p><p>• 설정 → Vault 비밀번호. 기존 노트가 새 비밀번호로 다시 암호화됩니다.</p>"],["백업과 복구 (중요)","<p><b>백업은 두 종류입니다: 폰 안 자동 백업 / 내가 직접 하는 수동 백업</b></p> <p><b>1. 폰 안 자동 백업 (아무것도 안 해도 됨)</b></p> <p>• 일반 노트·폴더·사진 링크를 고칠 때마다 앱이 스스로 백업본(스냅샷)을 만듭니다. 최소 5분 간격, 최근 12개 보관.</p> <p>• <b>Vault도 자동 백업에 들어갑니다 — 단, 암호화된 상태 그대로.</b> 비밀번호 없이는 열 수 없습니다.</p> <p>• <b>저장 위치: 이 폰 안(앱 저장공간)뿐입니다.</b> Google Drive 같은 클라우드로 자동으로 올라가지 않습니다. 앱을 삭제하거나 앱 데이터를 지우면 함께 사라집니다.</p> <p><b>2. 수동 백업 — 💾 백업하기</b></p> <p>• 설정 → 💾 백업하기 : 폰 안 백업 목록에 저장 + 백업 파일(.json)을 <b>폰의 다운로드 폴더</b>에 저장합니다. (Drive가 아닙니다.)</p> <p><b>3. Google Drive에 저장 — 📤 백업 파일 내보내기</b></p> <p>• 설정 → 📤 백업 파일 내보내기 : 폰에서는 <b>공유 창</b>이 열립니다. 여기서 <b>'드라이브에 저장'</b>(또는 메일·메시지)을 고르면 Google Drive에 실제로 저장됩니다.</p> <p>• PC에서는 저장 위치를 직접 고르는 창이 열립니다.</p> <p>• 공유 창이 없는 환경이면 자동으로 <b>다운로드 폴더</b>에 저장되고, 그렇게 됐다고 알려 줍니다.</p> <p>• 백업이 끝나면 <b>파일 이름 · 노트 개수 · Vault 포함 여부 · 실제 저장된 위치</b>가 화면에 표시됩니다. 꼭 확인하세요.</p> <p><b>4. 백업 파일 안에 무엇이 들어가나</b></p> <p>• 일반 노트·폴더·사진 링크: 평문(그대로)</p> <p>• Vault: <b>암호문만</b>. 파일을 열어 봐도 Vault 제목·내용은 보이지 않습니다.</p> <p>• Vault를 쓰는데 백업에 Vault가 빠지는 상황이면 진행 전에 <b>경고창</b>이 뜹니다. 그때는 Vault를 한 번 연 뒤 다시 백업하세요.</p> <p><b>5. 복구 — ♻️ 복구하기 (폰 안 백업 목록)</b></p> <p>• 설정 → ♻️ 복구하기 → 목록에서 시각·노트 개수·🔐 표시를 보고 고릅니다.</p> <p>• <b>보기 / 복구</b>를 누르면 일반 노트가 <b>제목과 내용 미리보기</b>와 함께 나옵니다. <b>체크한 것만 복구</b>하거나 모두 복구할 수 있습니다.</p> <p>• 복구는 기존 노트를 지우지 않습니다. 없는 노트는 추가되고, 백업이 더 새로우면 갱신됩니다.</p> <p><b>6. 파일에서 가져오기 — 📥 (Google Drive 등에 둔 파일)</b></p> <p>• 설정 → 📥 가져오기 → 파일 선택 → <b>'전체 가져오기' 또는 '골라서 가져오기'</b>를 묻습니다.</p> <p>• 골라서 가져오기: 위 5번과 같은 화면에서 제목·내용을 보고 체크한 노트만 가져옵니다.</p> <p>• 예전 버전에서 만든 백업 파일도 그대로 가져올 수 있습니다.</p> <p><b>7. Vault 복구</b></p> <p>• 백업에 🔐 Vault가 있으면 '이 Vault 스냅샷 복구' 버튼이 따로 있습니다. 누르면 <b>현재 Vault 전체가 백업 당시 Vault로 교체</b>됩니다(확인창).</p> <p>• 복구 뒤 Vault를 열 때는 <b>그 백업을 만들 당시의 Vault 비밀번호</b>가 필요합니다.</p> <p><b>8. Vault 백업이 정말 잘 되어 있는지 확인하는 법</b></p><p><b>(가) 폰 안 백업 확인</b></p><p>• 설정 → ♻️ 복구하기 → 목록의 각 줄을 봅니다. <b>\'노트 N · 🔐 encrypted\'</b> 라고 적혀 있으면 그 백업에 일반 노트 N개와 <b>암호화된 Vault</b>가 함께 들어 있는 것입니다.</p><p>• <b>🔐 표시가 없는 줄</b>은 Vault가 들어 있지 않은 백업입니다. 최신 줄에 🔐가 없다면 Vault를 한 번 열었다 닫은 뒤 💾 백업하기를 다시 누르세요.</p><p>• 더 확실히 보려면 그 줄의 <b>보기 / 복구</b>를 누릅니다. 위쪽에 <b>\'🔐 암호화된 Vault 스냅샷이 포함되어 있습니다\'</b> 문구와 \'이 Vault 스냅샷 복구\' 버튼이 보이면 정상입니다. 아무것도 누르지 말고 <b>← 목록</b>으로 나오면 됩니다. (복구 버튼을 누르지 않는 한 아무것도 바뀌지 않습니다.)</p><p><b>(나) Google Drive 파일 확인</b></p><p>• Drive 앱에서 <b>sknote-backup-날짜-시각.json</b> 파일이 있는지, 파일 크기가 0이 아닌지 봅니다. (Vault가 들어 있으면 보통 수십 KB 이상입니다.)</p><p>• 파일 내용이 진짜 온전한지 앱으로 검사하려면: 설정 → 📥 가져오기 → Drive에서 그 파일 선택 → 첫 안내창에 <b>\'일반 노트 N개 · 🔐 암호화된 Vault 포함\'</b> 이라고 나오면 파일이 정상입니다. 여기서 <b>골라서 가져오기</b>를 누르면 (가)와 같은 화면이 열리고, 역시 아무것도 누르지 않고 ← 목록으로 나오면 아무 변화가 없습니다.</p><p>• 안내창에 \'Vault 없음\' 이라고 나오면 그 파일에는 Vault가 없는 것입니다. Vault를 열어 둔 상태에서 📤 내보내기를 다시 하세요.</p><p>• \'올바른 백업 파일이 아닙니다\' 가 뜨면 파일이 손상된 것이니 새로 내보내세요.</p><p><b>(다) 완전한 확인 = 실제 복구 테스트</b></p><p>• 가장 확실한 방법은 Drive의 파일을 골라서 가져오기 화면에서 <b>\'이 Vault 스냅샷 복구\'</b> → 비밀번호를 넣어 Vault가 열리는지 보는 것입니다. 단, 이 작업은 현재 Vault를 백업 시점의 Vault로 <b>교체</b>하므로, 백업 직후(내용이 같을 때)에만 하세요.</p><p><b>권장 습관</b></p><p>• 중요한 노트가 늘었다면 가끔 📤 내보내기로 Google Drive에 파일을 올려 두고, 위 (가)(나) 방법으로 🔐 표시를 확인하세요. 폰을 잃어버려도 그 파일 하나로 일반 노트와 Vault를 모두 되살릴 수 있습니다.</p>"],["동기화 (PC ↔ 폰)","<p><b>무엇이 동기화되나</b></p><p>• 설정 → 계정에 로그인하면 <b>일반 노트와 폴더</b>가 PC와 폰 사이에서 동기화됩니다.</p><p>• <b>Vault 노트는 동기화되지 않습니다.</b> 기기 안에서만 암호화되어 보관됩니다.</p><p>• 사진은 링크와 정보만 동기화되고 사진 파일 자체는 올라가지 않습니다.</p> <p><b>충돌</b></p><p>• 두 기기에서 같은 노트를 동시에 고치면 지우지 않고 '사본'으로 둘 다 보존합니다.</p> <p><b>오프라인</b></p><p>• 인터넷이 없어도 노트는 기기에 먼저 저장되고, 연결되면 올라갑니다.</p> <p><b>문제가 있을 때</b></p><p>• 동기화 실패는 하루 한 번만 알려 줍니다. 로컬 노트는 절대 지우지 않습니다.</p>"],["설정·글꼴","<p><b>글자</b></p><p>• 설정 → 노트 글자 조절: <b>크기(10~25pt) · 자간 · 줄간격</b>을 숫자 목록에서 고릅니다. 슬라이더가 아니라서 스쳐도 바뀌지 않습니다.</p><p>• 굵기: 보통 · 중간굵게 · 굵게. 첫 화면·폴더·Vault 노트 모두 같은 글자 설정을 씁니다.</p> <p><b>보기</b></p><p>• 테마(자동·밝게·어둡게) · 보기 방식(격자·목록) · 정렬 · 노트박스 크기(한 줄 개수) · 첫 화면(전체·노트·폴더)</p> <p><b>언어</b></p><p>• 한국어·English 등. 바꾸면 앱이 다시 열립니다.</p> <p><b>데이터</b></p><p>• 💾 백업하기 · ♻️ 복구하기 · 📤 내보내기 · 📥 가져오기 → '백업과 복구' 매뉴얼 참고.</p><p>• '모두 삭제'는 되돌릴 수 없습니다. 먼저 백업하세요.</p> <p><b>설정 저장</b></p><p>• 설정 창을 닫으면 자동 저장됩니다.</p>"]];
-const MANUAL_EN=[["Getting started","<p><b>Welcome to SoonNote!</b></p><p>SoonNote is a fast, simple notes app. You can delete this 'Manual' folder any time.</p> <p><b>Home screen</b></p><p>• Notes appear as colored boxes. Tap one to open.</p><p>• Bottom ＋ : new note · ☑ : new checklist</p><p>• Top: 🔍 search, 📁 folders, ⋮ menu, ⚙ settings</p> <p><b>Boxes per row</b></p><p>• Settings → Box size, or the ⋮ menu inside a folder / the Vault: 1–4. Home, folders and the Vault share the same value (default 3).</p> <p><b>Back button</b></p><p>• The phone's Back closes one layer at a time. Closing a note saves it.</p> <p><b>Other manuals</b></p><p>• Writing & editing / Folders / Vault / Backup & restore / Sync / Settings & fonts — see the other notes in this folder.</p>"],["Writing & editing","<p><b>New note</b></p><p>• Tap ＋ and start typing. An empty title is saved as 'No title'.</p> <p><b>Formatting</b></p><p>• Select text, then use the toolbar for bold, italic, underline and color.</p><p>• Type a URL and press Enter to make a blue underlined link.</p> <p><b>Checklists</b></p><p>• Tap the box on the left to mark done. Enter at the end of an item adds the next; Enter on an empty item removes it.</p><p>• ⋮ → 'To note' / 'To checklist'</p> <p><b>Colors</b></p><p>• Pick one of 5 pastel colors inside the note. Home can sort by color.</p> <p><b>Pinned notification</b></p><p>• ⋮ → 📌 Pin keeps the note in the notification shade until you unpin it.</p> <p><b>Note info</b></p><p>• ⋮ → ⓘ Note info: created, modified, character count.</p> <p><b>Trash</b></p><p>• Deleted notes stay in Trash for 30 days and can be restored until then.</p>"],["Folders","<p><b>Create</b></p><p>• Top 📁 → ＋ New folder. Choose a name and one of 5 colors.</p> <p><b>Move notes</b></p><p>• Inside a note: ⋮ → 'Move' → pick a folder.</p><p>• Many at once: ⋮ → 'Move notes' → check → move.</p> <p><b>Folder screen</b></p><p>• Tap a folder to see only its notes. Tap the title to rename inline.</p><p>• ⋮ menu: Box size · Folder color · Rename · Move folder to trash</p> <p><b>Sort</b></p><p>• Folder list ⋮ → Sort by (color · name · recently created · most notes)</p> <p><b>Deleting a folder</b></p><p>• Trashing a folder does not delete its notes — they become 'no folder'.</p>"],["Vault (private notes)","<p><b>What it is</b></p><p>• A separate space locked by a password. Vault notes are <b>encrypted (AES-256) on this device</b>; nobody — not even the developer — can open them without the password.</p> <p><b>First setup</b></p><p>• Home ⋮ → Vault → set a password of 8+ characters (a phrase is best). <b>If you forget it, there is no recovery.</b></p> <p><b>Auto-lock</b></p><p>• Vault ⋮ or Settings: 1 · 5 · 15 · 30 minutes. After you leave the app and the time passes, the password is asked again.</p> <p><b>Moving notes</b></p><p>• Normal note ⋮ → 'Move' → Vault encrypts it into the Vault. The reverse also works.</p> <p><b>Not synced</b></p><p>• Vault notes never go to the server. To move them to another device, use a backup file (see 'Backup & restore').</p> <p><b>Change password</b></p><p>• Settings → Vault password. Existing notes are re-encrypted with the new one.</p>"],["Backup & restore (important)","<p><b>There are two kinds: automatic on-phone backup / manual backup you make yourself</b></p> <p><b>1. Automatic on-phone backup (nothing to do)</b></p> <p>• Whenever you change notes, folders or photo links, the app saves a snapshot by itself. At least 5 minutes apart, latest 12 kept.</p> <p>• <b>The Vault is included — but still encrypted.</b> It cannot be opened without the password.</p> <p>• <b>Location: this phone only (app storage).</b> It is NOT uploaded to Google Drive or any cloud. Uninstalling the app or clearing its data deletes it.</p> <p><b>2. Manual — 💾 Back up</b></p> <p>• Settings → 💾 Back up: saves to the on-phone list + writes a backup file (.json) to the <b>phone Downloads folder</b> (not Drive).</p> <p><b>3. Save to Google Drive — 📤 Share backup file</b></p> <p>• Settings → 📤 Share backup file: on a phone the <b>share sheet</b> opens. Choose <b>'Save to Drive'</b> (or email/messages) and the file really goes to Google Drive.</p> <p>• On PC a save-location dialog opens.</p> <p>• If sharing is not available, the file is saved to the <b>Downloads folder</b> instead and the app tells you so.</p> <p>• After every backup the app shows <b>file name · note count · whether the Vault is included · where it was actually saved</b>. Check it.</p> <p><b>4. What is inside a backup file</b></p> <p>• Normal notes, folders, photo links: plain (as-is)</p> <p>• Vault: <b>ciphertext only</b>. Opening the file never reveals Vault titles or contents.</p> <p>• If you use the Vault and it would be missing from a backup, a <b>warning</b> appears first. Unlock the Vault once and back up again.</p> <p><b>5. Restore — ♻️ Restore (on-phone list)</b></p> <p>• Settings → ♻️ Restore → pick by time, note count and the 🔐 mark.</p> <p>• <b>View / Restore</b> lists normal notes with <b>title and content preview</b>. Restore <b>only the checked ones</b> or all.</p> <p>• Restoring never deletes current notes: missing notes are added, newer backup content is applied.</p> <p><b>6. Import a file — 📥 (e.g. from Google Drive)</b></p> <p>• Settings → 📥 Import → pick the file → you are asked <b>'Import all' or 'Choose'</b>.</p> <p>• Choose: the same screen as in 5 — preview titles/contents and import only the checked notes.</p> <p>• Backup files from older versions import fine.</p> <p><b>7. Vault restore</b></p> <p>• If the backup contains 🔐 Vault, a separate 'Restore this vault snapshot' button appears. It <b>replaces the whole current Vault</b> with the backup's Vault (confirmation shown).</p> <p>• To open the restored Vault you need <b>the Vault password from when that backup was made</b>.</p> <p><b>8. How to verify the Vault backup really exists</b></p><p><b>(a) On the phone</b></p><p>• Settings → ♻️ Restore → look at each line. <b>\'notes N · 🔐 encrypted\'</b> means that backup holds N normal notes plus the <b>encrypted Vault</b>.</p><p>• A line <b>without 🔐</b> has no Vault. If the newest line lacks 🔐, open the Vault once, close it, and tap 💾 Back up again.</p><p>• To be sure, tap <b>View / Restore</b> on that line. If you see <b>\'🔐 This backup includes an encrypted vault snapshot\'</b> and a \'Restore this vault snapshot\' button, it is fine. Tap nothing and go back with <b>← List</b> (nothing changes unless you press a restore button).</p><p><b>(b) The Google Drive file</b></p><p>• In the Drive app check that <b>sknote-backup-date-time.json</b> exists and is not 0 bytes (with a Vault it is usually tens of KB or more).</p><p>• To let the app check the file itself: Settings → 📥 Import → pick that file from Drive → the first dialog should say <b>\'N notes · 🔐 encrypted Vault included\'</b>. Tap <b>Choose</b> to open the same screen as in (a), then leave with ← List without pressing anything — nothing is changed.</p><p>• If the dialog says \'no Vault\', that file has no Vault: open the Vault and use 📤 Share again.</p><p>• If you see \'Not a valid backup file\', the file is damaged — export a new one.</p><p><b>(c) The complete check = a real restore</b></p><p>• The surest test is to press <b>\'Restore this vault snapshot\'</b> from the Drive file and unlock with your password. This <b>replaces</b> the current Vault with the backup's Vault, so do it only right after backing up (when both are identical).</p><p><b>Good habit</b></p><p>• Now and then use 📤 Share to put a file on Google Drive and confirm the 🔐 mark with (a)/(b). Even if the phone is lost, that one file restores both normal notes and the Vault.</p>"],["Sync (PC ↔ phone)","<p><b>What syncs</b></p><p>• Sign in under Settings → Account and <b>normal notes and folders</b> sync between PC and phone.</p><p>• <b>Vault notes are never synced.</b> They stay encrypted on the device.</p><p>• Photos: only links and info sync, never the image files.</p> <p><b>Conflicts</b></p><p>• If the same note is edited on two devices at once, both versions are kept as a 'copy' — nothing is lost.</p> <p><b>Offline</b></p><p>• Notes are saved on the device first and uploaded when online.</p> <p><b>Problems</b></p><p>• Sync failures are reported once a day. Local notes are never deleted.</p>"],["Settings & fonts","<p><b>Text</b></p><p>• Settings → Note text controls: pick <b>size (10–25pt) · letter spacing · line spacing</b> from number lists. No sliders, so nothing changes by accident.</p><p>• Weight: Normal · Medium bold · Bold. Home, folders and the Vault use the same text settings.</p> <p><b>View</b></p><p>• Theme (auto · light · dark) · view (grid · list) · sort · box size (per row) · first screen (all · notes · folders)</p> <p><b>Language</b></p><p>• Korean, English and more. The app reopens after a change.</p> <p><b>Data</b></p><p>• 💾 Back up · ♻️ Restore · 📤 Share · 📥 Import → see 'Backup & restore'.</p><p>• 'Delete all' cannot be undone. Back up first.</p> <p><b>Saving settings</b></p><p>• Settings are saved automatically when you close the panel.</p>"]];
-const MANUAL_VER=2;   /* (v7.8.9) 백업 매뉴얼에 '확인하는 법' 추가 → 기존 사용자도 갱신(직접 고친 노트는 제외) */
+const MANUAL_KO=[["시작하기","<p><b>SoonNote에 오신 것을 환영합니다!</b></p> <p>SoonNote는 빠르고 단순한 노트앱입니다. 이 '매뉴얼' 폴더의 노트는 언제든 지워도 됩니다.</p> <p><b>첫 화면</b></p><p>• 노트가 색깔 상자(노트박스)로 늘어서 있습니다. 상자를 누르면 열립니다.</p><p>• <b>모든 노트 · 최근 · 체크리스트</b> 필터를 씁니다. 최근은 마지막 수정순이며 기간 제한이 없습니다. 체크리스트는 체크리스트만 보여 줍니다.</p><p>• 정렬 메뉴에서 색상순·최근 수정순·만든 날짜순·제목순·수동 정렬을 고를 수 있습니다(최근 필터는 수정순).</p><p>• 하단 ＋ : 새 메모 · ☑ : 새 체크리스트</p><p>• 상단 🔍 검색, 📁 폴더, ⋮ 메뉴, ⚙ 설정</p> <p><b>노트박스 한 줄 개수</b></p><p>• 설정 → 노트박스 크기, 또는 폴더·Vault의 ⋮ 메뉴에서 1~4개를 고릅니다. 첫 화면·폴더 안·Vault 모두 같은 값을 씁니다(기본 3).</p> <p><b>뒤로 가기</b></p><p>• 폰의 뒤로 가기 버튼은 열려 있는 창을 한 겹씩 닫습니다. 노트를 닫으면 자동 저장됩니다.</p> <p><b>다른 매뉴얼</b></p><p>• 노트 작성·편집 / 폴더와 정리 / Vault / 백업과 복구 / 동기화 / 설정·글꼴 — 이 폴더의 다른 노트를 보세요.</p>"],["노트 작성·편집","<p><b>새 노트</b></p><p>• ＋ 를 누르면 바로 씁니다. 제목을 비우면 '제목 없음'으로 저장됩니다.</p> <p><b>서식</b></p><p>• 글자를 드래그해 고른 뒤 도구줄에서 굵게·기울임·밑줄·색을 바꿉니다.</p><p>• 웹 주소(URL)를 쓰고 Enter를 누르면 파란 밑줄 링크가 됩니다.</p> <p><b>체크리스트</b></p><p>• 왼쪽 네모를 눌러 완료 표시. 항목 끝에서 Enter → 다음 항목. 빈 항목에서 Enter → 삭제.</p><p>• ⋮ → '메모로 전환' / '체크리스트로 전환'</p> <p><b>색상</b></p><p>• 노트 안 팔레트에서 5가지 파스텔 중 하나를 고릅니다. 첫 화면에서는 색상순 정렬도 됩니다.</p> <p><b>고정 알림</b></p><p>• ⋮ → 📌 고정 : 알림창에 노트를 붙여 둡니다(고정 해제 전까지 유지).</p> <p><b>노트 정보</b></p><p>• ⋮ → ⓘ 노트 정보 : 만든 시각·수정 시각·글자 수.</p> <p><b>휴지통</b></p><p>• 지운 노트는 휴지통에 30일 보관 후 자동 삭제됩니다. 그 전엔 되살릴 수 있습니다.</p>"],["폴더와 정리","<p><b>폴더 만들기</b></p><p>• 상단 📁 → ＋ 새 폴더. 이름과 색(5색)을 정합니다.</p> <p><b>노트를 폴더로 옮기기</b></p><p>• 노트 안 ⋮ → '이동' → 폴더 선택.</p><p>• 여러 개 한꺼번에: 첫 화면·폴더 화면에서 ⋮ → '노트 이동' → 체크 → 이동.</p> <p><b>폴더 화면</b></p><p>• 폴더를 누르면 그 안의 노트만 보입니다. 상단 제목을 누르면 바로 이름 변경.</p><p>• 폴더 안 노트는 <b>최근 · 색상순 · 제목순</b>으로 정렬할 수 있습니다.</p><p>• ⋮ 메뉴: 노트박스 크기 · 폴더 색상 · 이름 변경 · 폴더를 휴지통으로</p> <p><b>정렬</b></p><p>• 폴더 목록 ⋮ → 정렬 기준(최근 활동 · 색상순 · 제목순). 최근 활동은 폴더 안에서 가장 최근에 수정한 노트를 기준으로 하며, 빈 폴더는 만든 날짜를 사용합니다.</p> <p><b>폴더 삭제</b></p><p>• 폴더를 휴지통으로 보내도 안의 노트는 지워지지 않고 '폴더 없음'으로 남습니다.</p>"],["Vault (비밀 노트)","<p><b>Vault란</b></p><p>• 비밀번호로 잠기는 별도 공간입니다. Vault 노트는 <b>이 기기 안에서 암호화(AES-256)되어 저장</b>되며, 비밀번호 없이는 누구도(개발자도) 열 수 없습니다.</p> <p><b>처음 만들기</b></p><p>• 첫 화면 ⋮ → Vault → 비밀번호 8자 이상 설정(문장형 추천). <b>잊으면 복구할 방법이 없습니다.</b></p> <p><b>자동 잠금</b></p><p>• Vault ⋮ 또는 설정에서 1·5·15·30분을 고릅니다. 이 페이지가 열린 동안 타이머가 적용됩니다. <b>새로고침하거나 앱을 다시 시작하면 시간이 남아 있어도 비밀번호를 다시 입력합니다.</b></p> <p><b>분류</b></p><p>• 편집기 ⋮에서 신분증·보험·차량·기타를 지정합니다. 새 노트와 분류 없는 기존 노트는 기타입니다. 잠금 화면에는 분류별 노트 개수만 보입니다. 개수는 기기 저장소에 암호화되지 않은 상태로 남고 백업 파일에는 들어가지 않습니다. 기존 폴더와 노트 ID는 유지됩니다.</p> <p><b>노트 옮기기</b></p><p>• 일반 노트 ⋮ → '이동' → Vault 를 고르면 암호화되어 들어갑니다. 반대로도 가능합니다.</p> <p><b>동기화되지 않음</b></p><p>• Vault 노트는 서버로 올라가지 않습니다. 다른 기기로 옮기려면 '백업과 복구' 매뉴얼의 백업 파일을 쓰세요.</p> <p><b>비밀번호 변경</b></p><p>• 설정 → Vault 비밀번호. 기존 노트가 새 비밀번호로 다시 암호화됩니다.</p>"],["백업과 복구 (중요)","<p><b>백업은 두 종류입니다: 폰 안 자동 백업 / 내가 직접 하는 수동 백업</b></p> <p><b>1. 폰 안 자동 백업 (아무것도 안 해도 됨)</b></p> <p>• 일반 노트·폴더·사진 링크를 고칠 때마다 앱이 스스로 백업본(스냅샷)을 만듭니다. 예약 스냅샷은 최소 5분 간격이며, 앱을 숨기거나 닫을 때 강제 저장은 더 일찍 실행될 수 있습니다. 최근 8개 + 최근 7일은 하루 1개씩 + 그 이전 4주는 주 1개씩 보관합니다. 저장 공간이 부족하면 더 오래된 백업이 먼저 줄어들 수 있습니다.</p> <p>• <b>Vault도 자동 백업에 들어갑니다 — 단, 암호화된 상태 그대로.</b> 비밀번호 없이는 열 수 없습니다.</p> <p>• <b>저장 위치: 이 폰 안(앱 저장공간)뿐입니다.</b> Google Drive 같은 클라우드로 자동으로 올라가지 않습니다. 앱을 삭제하거나 앱 데이터를 지우면 함께 사라집니다.</p> <p><b>2. 수동 백업 — 💾 백업하기</b></p> <p>• 설정 → 💾 백업하기 : 폰 안 백업 목록에 저장 + 백업 파일(.json)을 <b>폰의 다운로드 폴더</b>에 저장합니다. (Drive가 아닙니다.)</p> <p><b>3. Google Drive에 저장 — 📤 백업 파일 내보내기</b></p> <p>• 설정 → 📤 백업 파일 내보내기 : 폰에서는 <b>공유 창</b>이 열립니다. 여기서 <b>'드라이브에 저장'</b>(또는 메일·메시지)을 고르면 Google Drive에 실제로 저장됩니다.</p> <p>• PC에서는 저장 위치를 직접 고르는 창이 열립니다.</p> <p>• 공유 창이 없는 환경이면 자동으로 <b>다운로드 폴더</b>에 저장되고, 그렇게 됐다고 알려 줍니다.</p> <p>• 백업이 끝나면 <b>파일 이름 · 노트 개수 · Vault 포함 여부 · 실제 저장된 위치</b>가 화면에 표시됩니다. 꼭 확인하세요.</p> <p><b>4. 백업 파일 안에 무엇이 들어가나</b></p> <p>• 일반 노트·폴더·사진 링크: 평문(그대로)</p> <p>• Vault: <b>암호문만</b>. 파일을 열어 봐도 Vault 제목·내용은 보이지 않습니다.</p> <p>• Vault를 쓰는데 백업에 Vault가 빠지는 상황이면 진행 전에 <b>경고창</b>이 뜹니다. 그때는 Vault를 한 번 연 뒤 다시 백업하세요.</p> <p><b>5. 복구 — ♻️ 복구하기 (폰 안 백업 목록)</b></p> <p>• 설정 → ♻️ 복구하기 → 목록에서 시각·노트 개수·🔐 표시를 보고 고릅니다.</p> <p>• <b>보기 / 복구</b>를 누르면 일반 노트가 <b>제목과 내용 미리보기</b>와 함께 나옵니다. <b>체크한 것만 복구</b>하거나 모두 복구할 수 있습니다.</p> <p>• 복구는 기존 노트를 지우지 않습니다. 없는 노트는 추가되고, 백업이 더 새로우면 갱신됩니다.</p> <p><b>6. 파일에서 가져오기 — 📥 (Google Drive 등에 둔 파일)</b></p> <p>• 설정 → 📥 가져오기 → 파일 선택 → <b>'전체 가져오기' 또는 '골라서 가져오기'</b>를 묻습니다.</p> <p>• 골라서 가져오기: 위 5번과 같은 화면에서 제목·내용을 보고 체크한 노트만 가져옵니다.</p> <p>• 예전 버전에서 만든 백업 파일도 그대로 가져올 수 있습니다.</p> <p><b>7. Vault 복구</b></p> <p>• 백업에 🔐 Vault가 있으면 '이 Vault 스냅샷 복구' 버튼이 따로 있습니다. 누르면 <b>현재 Vault 전체가 백업 당시 Vault로 교체</b>됩니다(확인창).</p> <p>• 복구 뒤 Vault를 열 때는 <b>그 백업을 만들 당시의 Vault 비밀번호</b>가 필요합니다.</p> <p><b>8. Vault 백업이 정말 잘 되어 있는지 확인하는 법</b></p><p><b>(가) 폰 안 백업 확인</b></p><p>• 설정 → ♻️ 복구하기 → 목록의 각 줄을 봅니다. <b>\'노트 N · 🔐 encrypted\'</b> 라고 적혀 있으면 그 백업에 일반 노트 N개와 <b>암호화된 Vault</b>가 함께 들어 있는 것입니다.</p><p>• <b>🔐 표시가 없는 줄</b>은 Vault가 들어 있지 않은 백업입니다. 최신 줄에 🔐가 없다면 Vault를 한 번 열었다 닫은 뒤 💾 백업하기를 다시 누르세요.</p><p>• 더 확실히 보려면 그 줄의 <b>보기 / 복구</b>를 누릅니다. 위쪽에 <b>\'🔐 암호화된 Vault 스냅샷이 포함되어 있습니다\'</b> 문구와 \'이 Vault 스냅샷 복구\' 버튼이 보이면 정상입니다. 아무것도 누르지 말고 <b>← 목록</b>으로 나오면 됩니다. (복구 버튼을 누르지 않는 한 아무것도 바뀌지 않습니다.)</p><p><b>(나) Google Drive 파일 확인</b></p><p>• Drive 앱에서 <b>sknote-backup-날짜-시각.json</b> 파일이 있는지, 파일 크기가 0이 아닌지 봅니다. (Vault가 들어 있으면 보통 수십 KB 이상입니다.)</p><p>• 파일 내용이 진짜 온전한지 앱으로 검사하려면: 설정 → 📥 가져오기 → Drive에서 그 파일 선택 → 첫 안내창에 <b>\'일반 노트 N개 · 🔐 암호화된 Vault 포함\'</b> 이라고 나오면 파일이 정상입니다. 여기서 <b>골라서 가져오기</b>를 누르면 (가)와 같은 화면이 열리고, 역시 아무것도 누르지 않고 ← 목록으로 나오면 아무 변화가 없습니다.</p><p>• 안내창에 \'Vault 없음\' 이라고 나오면 그 파일에는 Vault가 없는 것입니다. Vault를 열어 둔 상태에서 📤 내보내기를 다시 하세요.</p><p>• \'올바른 백업 파일이 아닙니다\' 가 뜨면 파일이 손상된 것이니 새로 내보내세요.</p><p><b>(다) 완전한 확인 = 실제 복구 테스트</b></p><p>• 가장 확실한 방법은 Drive의 파일을 골라서 가져오기 화면에서 <b>\'이 Vault 스냅샷 복구\'</b> → 비밀번호를 넣어 Vault가 열리는지 보는 것입니다. 단, 이 작업은 현재 Vault를 백업 시점의 Vault로 <b>교체</b>하므로, 백업 직후(내용이 같을 때)에만 하세요.</p><p><b>권장 습관</b></p><p>• 중요한 노트가 늘었다면 가끔 📤 내보내기로 Google Drive에 파일을 올려 두고, 위 (가)(나) 방법으로 🔐 표시를 확인하세요. 폰을 잃어버려도 그 파일 하나로 일반 노트와 Vault를 모두 되살릴 수 있습니다.</p>"],["동기화 (PC ↔ 폰)","<p><b>무엇이 동기화되나</b></p><p>• 설정 → 계정에 로그인하면 <b>일반 노트와 폴더</b>가 PC와 폰 사이에서 동기화됩니다.</p><p>• <b>Vault 노트는 동기화되지 않습니다.</b> 기기 안에서만 암호화되어 보관됩니다.</p><p>• 사진은 링크와 정보만 동기화되고 사진 파일 자체는 올라가지 않습니다.</p> <p><b>충돌</b></p><p>• 두 기기에서 같은 노트를 동시에 고치면 지우지 않고 '사본'으로 둘 다 보존합니다.</p> <p><b>오프라인</b></p><p>• 인터넷이 없어도 노트는 기기에 먼저 저장되고, 연결되면 올라갑니다.</p> <p><b>문제가 있을 때</b></p><p>• 동기화 실패는 하루 한 번만 알려 줍니다. 로컬 노트는 절대 지우지 않습니다.</p>"],["설정·글꼴","<p><b>글자</b></p><p>• 설정 → 노트 글자 조절: <b>크기(10~30pt) · 자간 · 줄간격</b>을 숫자 목록에서 고릅니다. 슬라이더가 아니라서 스쳐도 바뀌지 않습니다.</p><p>• 굵기: 보통 · 중간굵게 · 굵게. 첫 화면·폴더·Vault 노트 모두 같은 글자 설정을 씁니다.</p> <p><b>보기</b></p><p>• 테마(자동·밝게·어둡게) · 보기 방식(격자·목록) · 정렬 · 노트박스 크기(한 줄 개수) · 첫 화면(전체·노트·폴더·최근·체크리스트)</p> <p><b>언어</b></p><p>• 한국어·English 등. 바꾸면 앱이 다시 열립니다.</p> <p><b>데이터</b></p><p>• 💾 백업하기 · ♻️ 복구하기 · 📤 내보내기 · 📥 가져오기 → '백업과 복구' 매뉴얼 참고.</p><p>• '모두 삭제'는 되돌릴 수 없습니다. 먼저 백업하세요.</p> <p><b>설정 저장</b></p><p>• 설정 창을 닫으면 자동 저장됩니다.</p>"]];
+const MANUAL_EN=[["Getting started","<p><b>Welcome to SoonNote!</b></p><p>SoonNote is a fast, simple notes app. You can delete this 'Manual' folder any time.</p> <p><b>Home screen</b></p><p>• Notes appear as pastel cards. Use <b>All notes · Recent · Checklists</b> above the cards; Recent sorts by last edit and has no age cutoff, while Checklists shows checklists only.</p><p>• Use the sort menu for Color, Last edited, Date created, Title, or Manual. Recent always sorts by last edit.</p><p>• Bottom ＋ : new note · ☑ : new checklist</p><p>• Top: 🔍 search, 📁 folders, ⋮ menu, ⚙ settings</p> <p><b>Boxes per row</b></p><p>• Settings → Box size, or the ⋮ menu inside a folder / the Vault: 1–4. Home, folders and the Vault share the same value (default 3).</p> <p><b>Back button</b></p><p>• The phone's Back closes one layer at a time. Closing a note saves it.</p> <p><b>Other manuals</b></p><p>• Writing & editing / Folders / Vault / Backup & restore / Sync / Settings & fonts — see the other notes in this folder.</p>"],["Writing & editing","<p><b>New note</b></p><p>• Tap ＋ and start typing. An empty title is saved as 'No title'.</p> <p><b>Formatting</b></p><p>• Select text, then use the toolbar for bold, italic, underline and color.</p><p>• Type a URL and press Enter to make a blue underlined link.</p> <p><b>Checklists</b></p><p>• Tap the box on the left to mark done. Enter at the end of an item adds the next; Enter on an empty item removes it.</p><p>• ⋮ → 'To note' / 'To checklist'</p> <p><b>Colors</b></p><p>• Pick one of 5 pastel colors inside the note. Home can sort by color.</p> <p><b>Pinned notification</b></p><p>• ⋮ → 📌 Pin keeps the note in the notification shade until you unpin it.</p> <p><b>Note info</b></p><p>• ⋮ → ⓘ Note info: created, modified, character count.</p> <p><b>Trash</b></p><p>• Deleted notes stay in Trash for 30 days and can be restored until then.</p>"],["Folders","<p><b>Create</b></p><p>• Top 📁 → ＋ New folder. Choose a name and one of 5 colors.</p> <p><b>Move notes</b></p><p>• Inside a note: ⋮ → 'Move' → pick a folder.</p><p>• Many at once: ⋮ → 'Move notes' → check → move.</p> <p><b>Folder screen</b></p><p>• Tap a folder to see only its notes. Tap the title to rename inline.</p><p>• Sort notes inside a folder by <b>Recent · Color · Title</b>.</p><p>• ⋮ menu: Box size · Folder color · Rename · Move folder to trash</p> <p><b>Sort</b></p><p>• Folder list ⋮ → Sort by (recent activity · color · title). Recent activity uses the latest edit to a contained note; an empty folder falls back to its creation date.</p> <p><b>Deleting a folder</b></p><p>• Trashing a folder does not delete its notes — they become 'no folder'.</p>"],["Vault (private notes)","<p><b>What it is</b></p><p>• A separate space locked by a password. Vault notes are <b>encrypted (AES-256) on this device</b>; nobody — not even the developer — can open them without the password.</p> <p><b>First setup</b></p><p>• Home ⋮ → Vault → set a password of 8+ characters (a phrase is best). <b>If you forget it, there is no recovery.</b></p> <p><b>Auto-lock</b></p><p>• Vault ⋮ or Settings: 1 · 5 · 15 · 30 minutes. The timer applies while this page stays open. <b>After any page reload or app restart, enter the password again even if the timer has not expired.</b></p> <p><b>Categories</b></p><p>• In editor ⋮, assign Identity, Insurance, Vehicle, or Other. New and uncategorized legacy notes use Other. While locked, only per-category note counts are shown. Counts are unencrypted device metadata and are omitted from backup files. Existing folders and note IDs are preserved.</p> <p><b>Moving notes</b></p><p>• Normal note ⋮ → 'Move' → Vault encrypts it into the Vault. The reverse also works.</p> <p><b>Not synced</b></p><p>• Vault notes never go to the server. To move them to another device, use a backup file (see 'Backup & restore').</p> <p><b>Change password</b></p><p>• Settings → Vault password. Existing notes are re-encrypted with the new one.</p>"],["Backup & restore (important)","<p><b>There are two kinds: automatic on-phone backup / manual backup you make yourself</b></p> <p><b>1. Automatic on-phone backup (nothing to do)</b></p> <p>• Whenever you change notes, folders or photo links, the app saves a snapshot by itself. Scheduled snapshots have a 5-minute floor; forced saves when the app is hidden or closed may happen sooner. Keeps the latest 8, then up to one per day for 7 days and one per week for the prior 4 weeks; storage pressure may reduce older copies first.</p> <p>• <b>The Vault is included — but still encrypted.</b> It cannot be opened without the password.</p> <p>• <b>Location: this phone only (app storage).</b> It is NOT uploaded to Google Drive or any cloud. Uninstalling the app or clearing its data deletes it.</p> <p><b>2. Manual — 💾 Back up</b></p> <p>• Settings → 💾 Back up: saves to the on-phone list + writes a backup file (.json) to the <b>phone Downloads folder</b> (not Drive).</p> <p><b>3. Save to Google Drive — 📤 Share backup file</b></p> <p>• Settings → 📤 Share backup file: on a phone the <b>share sheet</b> opens. Choose <b>'Save to Drive'</b> (or email/messages) and the file really goes to Google Drive.</p> <p>• On PC a save-location dialog opens.</p> <p>• If sharing is not available, the file is saved to the <b>Downloads folder</b> instead and the app tells you so.</p> <p>• After every backup the app shows <b>file name · note count · whether the Vault is included · where it was actually saved</b>. Check it.</p> <p><b>4. What is inside a backup file</b></p> <p>• Normal notes, folders, photo links: plain (as-is)</p> <p>• Vault: <b>ciphertext only</b>. Opening the file never reveals Vault titles or contents.</p> <p>• If you use the Vault and it would be missing from a backup, a <b>warning</b> appears first. Unlock the Vault once and back up again.</p> <p><b>5. Restore — ♻️ Restore (on-phone list)</b></p> <p>• Settings → ♻️ Restore → pick by time, note count and the 🔐 mark.</p> <p>• <b>View / Restore</b> lists normal notes with <b>title and content preview</b>. Restore <b>only the checked ones</b> or all.</p> <p>• Restoring never deletes current notes: missing notes are added, newer backup content is applied.</p> <p><b>6. Import a file — 📥 (e.g. from Google Drive)</b></p> <p>• Settings → 📥 Import → pick the file → you are asked <b>'Import all' or 'Choose'</b>.</p> <p>• Choose: the same screen as in 5 — preview titles/contents and import only the checked notes.</p> <p>• Backup files from older versions import fine.</p> <p><b>7. Vault restore</b></p> <p>• If the backup contains 🔐 Vault, a separate 'Restore this vault snapshot' button appears. It <b>replaces the whole current Vault</b> with the backup's Vault (confirmation shown).</p> <p>• To open the restored Vault you need <b>the Vault password from when that backup was made</b>.</p> <p><b>8. How to verify the Vault backup really exists</b></p><p><b>(a) On the phone</b></p><p>• Settings → ♻️ Restore → look at each line. <b>\'notes N · 🔐 encrypted\'</b> means that backup holds N normal notes plus the <b>encrypted Vault</b>.</p><p>• A line <b>without 🔐</b> has no Vault. If the newest line lacks 🔐, open the Vault once, close it, and tap 💾 Back up again.</p><p>• To be sure, tap <b>View / Restore</b> on that line. If you see <b>\'🔐 This backup includes an encrypted vault snapshot\'</b> and a \'Restore this vault snapshot\' button, it is fine. Tap nothing and go back with <b>← List</b> (nothing changes unless you press a restore button).</p><p><b>(b) The Google Drive file</b></p><p>• In the Drive app check that <b>sknote-backup-date-time.json</b> exists and is not 0 bytes (with a Vault it is usually tens of KB or more).</p><p>• To let the app check the file itself: Settings → 📥 Import → pick that file from Drive → the first dialog should say <b>\'N notes · 🔐 encrypted Vault included\'</b>. Tap <b>Choose</b> to open the same screen as in (a), then leave with ← List without pressing anything — nothing is changed.</p><p>• If the dialog says \'no Vault\', that file has no Vault: open the Vault and use 📤 Share again.</p><p>• If you see \'Not a valid backup file\', the file is damaged — export a new one.</p><p><b>(c) The complete check = a real restore</b></p><p>• The surest test is to press <b>\'Restore this vault snapshot\'</b> from the Drive file and unlock with your password. This <b>replaces</b> the current Vault with the backup's Vault, so do it only right after backing up (when both are identical).</p><p><b>Good habit</b></p><p>• Now and then use 📤 Share to put a file on Google Drive and confirm the 🔐 mark with (a)/(b). Even if the phone is lost, that one file restores both normal notes and the Vault.</p>"],["Sync (PC ↔ phone)","<p><b>What syncs</b></p><p>• Sign in under Settings → Account and <b>normal notes and folders</b> sync between PC and phone.</p><p>• <b>Vault notes are never synced.</b> They stay encrypted on the device.</p><p>• Photos: only links and info sync, never the image files.</p> <p><b>Conflicts</b></p><p>• If the same note is edited on two devices at once, both versions are kept as a 'copy' — nothing is lost.</p> <p><b>Offline</b></p><p>• Notes are saved on the device first and uploaded when online.</p> <p><b>Problems</b></p><p>• Sync failures are reported once a day. Local notes are never deleted.</p>"],["Settings & fonts","<p><b>Text</b></p><p>• Settings → Note text controls: pick <b>size (10–30pt) · letter spacing · line spacing</b> from number lists. No sliders, so nothing changes by accident.</p><p>• Weight: Normal · Medium bold · Bold. Home, folders and the Vault use the same text settings.</p> <p><b>View</b></p><p>• Theme (auto · light · dark) · view (grid · list) · sort · box size (per row) · first screen (all · notes · folders · recent · checklists); home sort (color · last edited · created · title · manual)</p> <p><b>Language</b></p><p>• Korean, English and more. The app reopens after a change.</p> <p><b>Data</b></p><p>• 💾 Back up · ♻️ Restore · 📤 Share · 📥 Import → see 'Backup & restore'.</p><p>• 'Delete all' cannot be undone. Back up first.</p> <p><b>Saving settings</b></p><p>• Settings are saved automatically when you close the panel.</p>"]];
+const MANUAL_VER=3;   /* (v9.0) 홈 필터·Vault 분류/재인증·백업 보관 규칙 설명 갱신; 사용자 편집 노트는 보호 */
 function manualHash(str){let h=0;for(let i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))|0;}return String(h);}
 function makeManualNotes(){
   try{
@@ -7546,12 +7729,18 @@ function makeManualNotes(){
   }catch(_){}
 }
 /* (v7.11.4) 시작 순서: 첫 화면을 먼저 그리고(스플래시가 이때 사라짐), 매뉴얼 검사·휴지통 정리·알림·옛 백업 정리는 그 직후 0ms 뒤에 */
-/* (v7.7.3) 첫 화면 설정 적용: 전체(기본) / 노트(폴더 없는 노트) / 폴더(폴더 화면 열기) */
-if(S.settings.startScreen!=='all'){ui.folder='';ui.nofolder=true;}   /* (v7.9.3) 기본 첫 화면 = 노트 ('전체'를 직접 고른 경우만 예외) */
+/* (v9.0) 첫 화면 설정에서 필터와 전체/폴더 없는 컬렉션을 복원 */
+function applyStartScreenDefaults(){
+  const start=validStartScreen(S.settings.startScreen)?S.settings.startScreen:'notes';
+  ui.homeFilter=(start==='recent'||start==='checklist')?start:'all';
+  ui.folder='';ui.nofolder=start!=='all';
+  return start;
+}
+const START_SCREEN=applyStartScreenDefaults();
 render();
 const BOOT_MS=Math.round(performance.now());   /* (v7.11.4) 앱 시작 → 첫 화면까지(ms). 설정 › 데이터 크기에 표시 */
 VLT.init();
-if(S.settings.startScreen==='folders'){setTimeout(()=>{try{openFolderMgr()}catch(_){}},0);}
+if(START_SCREEN==='folders'){setTimeout(()=>{try{openFolderMgr()}catch(_){}},0);}
 /* (v7.11.7) 앱이 완전히 꺼졌다 켜진 경우: 10분 안이면 떠날 때 열려 있던 일반 노트를 다시 연다 */
 setTimeout(()=>{try{const le=JSON.parse(STORE.getItem('sk.lastEd')||'null');STORE.removeItem('sk.lastEd');
   if(le&&le.id&&Date.now()-(le.at||0)<10*60*1000&&!ui.editingId){const n=S.notes.find(x=>x.id===le.id&&!x.deleted);if(n)openEditor(n.id);}}catch(_){}},0);
@@ -7585,10 +7774,10 @@ function resetToFirstNotesScreen(hardLock=false){
   ['#edOverlay','#folderOverlay','#setOverlay','#acOverlay','#bkOverlay','#pinOverlay','#vGate','#remindOverlay','#dlg'].forEach(sel=>{const el=$(sel);if(el)el.classList.remove('show')});
   ui.folder='';ui.nofolder=false;ui.search='';ui.trash=false;ui.editingId=null;ui.edEdit=false;ui.selMode=false;ui.selected.clear();ui.vault=false;ui.view=S.settings.view||'grid';
   try{folderHub.id='';folderHub.page='hub';folderHub.select.clear();folderHub.selectMode='notes';folderHub.trashTab='notes';}catch(_){}
-  /* (v7.8.0) 첫 화면 설정(노트/폴더)을 복귀 때마다 다시 적용 — 이전엔 첫 부팅에만 적용되어 재열기 시 '전체'로 풀렸다 */
-  if(S.settings.startScreen!=='all'){ui.folder='';ui.nofolder=true;}   /* (v7.9.3) 복귀 첫 화면 = 노트 */
+  /* (v9.0) 설정한 시작 화면 필터도 긴 백그라운드 복귀 때 복원 */
+  const resumeStart=applyStartScreenDefaults();
   const q=$('#search');if(q)q.value='';render();applyViewBtn();
-  if(!ui.vault&&S.settings.startScreen==='folders'){setTimeout(()=>{try{openFolderMgr()}catch(_){}},0);}
+  if(!ui.vault&&resumeStart==='folders'){setTimeout(()=>{try{openFolderMgr()}catch(_){}},0);}
 }
 /* (v7.11.7) 10분 안에 돌아오면 보던 화면 유지. 떠난 시각을 기록하고, 복귀 때 10분 미만이면 첫 화면 초기화를 건너뛴다.
    Vault 자동 잠금이 만료됐으면 10분 안이라도 지금처럼 잠그고 첫 화면. 프로세스가 죽었다 다시 켜진 경우를 위해

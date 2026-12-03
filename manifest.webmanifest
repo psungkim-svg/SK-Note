@@ -2,7 +2,7 @@
   "name": "SoonNote",
   "short_name": "SoonNote",
   "description": "A pastel notepad with folders and an encrypted private vault.",
-  "id": "/",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
