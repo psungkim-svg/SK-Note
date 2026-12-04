@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ═══════════════════════════════════════════════════════════════
-  SoonNote  —  V8.6.1-beta
+  SoonNote  —  V8.6.2-beta
   (V6.0 → ... → V6.6 → V6.7 → V6.7.1)
 
 
@@ -327,7 +327,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-uND/lxVIiQJWOzQKsWQP+s8JwtfBfvl0FE2viZ/JjgY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-EK/dioxlmXGMsZgPBV1x9efE4MvlvDqXJxqvtQamAWo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -2037,7 +2037,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.6.1-beta';
+const APP_VER='8.6.2-beta';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -3456,6 +3456,15 @@ async function vaultDerive(pin,saltB64,iter){
    잠금 해제 직후 이관 단계에서 v2 로 다시 암호화한다. */
 async function vaultVerify(pin,auth){
   const iter=(auth&&auth.iter)|0;
+  /* v9.0 uses the FIRST half for its verifier and the SECOND half for AES.
+     Never mistake its verifier for the legacy v8.3 AES key. Preserve the v9 envelope on unlock. */
+  if(auth&&Number(auth.v)>=2&&auth.kdf==='PBKDF2-SHA256-SPLIT'&&typeof auth.hash==='string'){
+    const bits=new Uint8Array(await pbkdf2Bits(pin,auth.salt,512,iter));
+    const ok=eqConst(bytesToHex(bits.slice(0,32)),auth.hash);
+    if(!ok){bits.fill(0);return {ok:false};}
+    const key=await keyFromBytes(bits.slice(32,64));bits.fill(0);
+    return {ok:true,key,legacy:false};
+  }
   if(auth&&auth.v===2&&typeof auth.verifier==='string'){
     const d=await vaultDerive(pin,auth.salt,iter);
     return eqConst(d.verifier,auth.verifier)?{ok:true,key:await keyFromBytes(d.keyBytes),legacy:false}:{ok:false};
@@ -6657,7 +6666,7 @@ function scrubLegacyVaultBackups(){
   list.forEach(entry=>{const d=entry&&entry.data;if(!d)return;
     if(Array.isArray(d.vaultNotes)||Array.isArray(d.vaultFolders)){delete d.vaultNotes;delete d.vaultFolders;changed++;}
     const a=d.vault&&d.vault.blob&&d.vault.blob.auth;
-    if(curIsV2&&a&&typeof a.hash==='string'&&typeof a.verifier!=='string'){delete d.vault;changed++;}
+    if(curIsV2&&a&&a.kdf!=='PBKDF2-SHA256-SPLIT'&&typeof a.hash==='string'&&typeof a.verifier!=='string'){delete d.vault;changed++;}
   });
   if(changed){try{STORE.setItem('sk.backups',JSON.stringify(list));}catch(_){}}
   return changed;
@@ -7244,9 +7253,9 @@ const VLT={
     const payload=JSON.stringify({notes:this.notes,folders:this.folders,settings:Object.assign({},this.settings,{unlockMinutes:0}),photolinks:this.photolinks||{},documents:this.documents||{folders:[],files:[]}});   /* (v7.6.0) 사진 참조 메타도 암호화 */
     this._writeChain=this._writeChain.catch(()=>false).then(async()=>{
       try{
-        const blob=await aesEncrypt(key,payload);blob.__enc=1;blob.fmt=2;blob.auth=auth;blob.docRefs=docRefs(JSON.parse(payload).documents);
+        const blob=await aesEncrypt(key,payload);blob.__enc=1;blob.fmt=(Number(auth.v)>=2&&auth.kdf==='PBKDF2-SHA256-SPLIT')?3:2;blob.auth=auth;blob.docRefs=docRefs(JSON.parse(payload).documents);
         STORE.setItem('sk.vault',JSON.stringify(blob));
-        this.encrypted=true;this.format=2;this._blob=blob;this.legacyMeta=false;
+        this.encrypted=true;this.format=blob.fmt;this._blob=blob;this.legacyMeta=false;
         scheduleAutoSnap();return true;
       }catch(e){toast(L('Vault 저장 실패 — 기존 암호문은 유지했습니다','Vault save failed — the previous ciphertext was retained'));return false;}
     });
@@ -7339,7 +7348,7 @@ const VLT={
     if(!vr.ok){this.failCount=(this.failCount||0)+1;if(this.failCount>=5)this.lockUntil=Date.now()+Math.min(300000,5000*Math.pow(2,this.failCount-5));try{STORE.setItem('sk.vault.rate',JSON.stringify({fails:this.failCount,until:this.lockUntil}));}catch(_){}vGateClear();{const left=Math.max(0,5-this.failCount);vGateError(left>0?tr('Wrong password · {n} attempts left','gate_left').replace('{n}',left):tr('Wrong password','dlg_pin_wrong'));}return;}
     this.failCount=0;this.lockUntil=0;try{STORE.removeItem('sk.vault.rate');}catch(_){}
     const good=await this.decryptInto(vr.key);
-    if(!good){toast(L('Vault를 열 수 없습니다(데이터 손상)','Could not decrypt the vault (data damaged)'));return}
+    if(!good){toast(L('Vault를 열지 못했습니다. 비밀번호나 데이터 형식을 확인하세요. 기존 데이터는 변경하지 않았습니다.','Could not open Vault. Check the password or data format. Existing data was not changed.'));return}
     /* Old 4-digit vault passwords are accepted once only to unlock existing data, then replaced before migration. */
     if(String(v).length<8){
       const np=await dlg(L('기존 짧은 비밀번호를 확인했습니다. 계속하려면 새 Vault 비밀번호를 8자 이상으로 설정하세요.','Your legacy short password was verified. Set a new vault password of at least 8 characters to continue.'),{input:true,password:true,okText:L('새 비밀번호','New password')});
