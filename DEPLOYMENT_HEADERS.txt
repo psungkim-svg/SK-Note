@@ -2,8 +2,11 @@
 #
 # index.html has a baseline CSP meta. Send this stronger HTTP header too,
 # because browsers ignore frame-ancestors when it comes from a meta element.
+# The same policy is in _headers (Cloudflare Pages / Netlify).
+# GitHub Pages cannot send any custom response header, so these headers are inert there;
+# v8.5 adds a script frame guard in index.html as the fallback for frame-ancestors.
 
-Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-+pA6Wd9QRkx8LshoOfEG3oUUJlMIwxMshxK8fs9uhW0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
+Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-AM4viqjZCIUsfMN5jBR1IE2o9K26xD+rQgKSoXKtuEM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
@@ -11,11 +14,14 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 Notes:
 - Enable HSTS only after confirming every required subdomain is HTTPS-ready.
-- The app can use the camera/photo feature, so camera=(self) is intentional. If unused, camera=() is stricter.
+- (v8.4) camera=(self) — the app no longer calls the camera API. The photo-link feature only
+  opens the system photo picker through <input type="file">, which camera=(self) does not block.
+  If a future version uses getUserMedia, change this to camera=(self).
 - The app allows standard Supabase project HTTPS/WebSocket endpoints. Review and narrow connect-src before adding any other service.
-- Any change to the inline script requires recalculating the CSP SHA-256 hash.
+- Any change to the inline script requires recalculating the CSP SHA-256 hash
+  (tools/patch_index.py does this; the value above is sha256-AM4viqjZCIUsfMN5jBR1IE2o9K26xD+rQgKSoXKtuEM=).
 
-# (v7.8.4) Update reliability — send these caching headers:
+# (v7.8.4) Update reliability — send these caching headers (also in _headers):
 #   index.html, sw.js, manifest.webmanifest :  Cache-Control: no-cache
 #   icons/*, vendor/*                        :  Cache-Control: public, max-age=31536000
 # Without "no-cache" on index.html / sw.js, a hosting/CDN may keep serving the previous

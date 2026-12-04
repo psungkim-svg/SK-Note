@@ -1,11 +1,18 @@
 /* SoonNote — Service Worker (오프라인 지원)
    v6.1 수정: HTML은 네트워크 우선(network-first) → 새 버전 배포 시 즉시 반영.
    나머지 정적 파일만 캐시 우선(cache-first).
-   v8.3: preview typography and home overflow menu; cache version raised to retire prior assets. */
-const VERSION = "8.3";
+   v8.3: preview typography and home overflow menu; cache version raised to retire prior assets.
+   v8.4: security patches in index.html; cache version raised so the new index.html is precached.
+   v8.5: GitHub Pages ready — static assets are precached with ?v=<version> URLs, because GitHub Pages
+         sends Cache-Control: max-age=600 for every file. */
+const VERSION = "8.6-beta";
 const CACHE = 'SoonNote-v' + VERSION;
-const ASSETS = [
-  './', './index.html', './manifest.webmanifest',
+const ASSETS = ['./', './index.html'];
+/* (v8.5) 정적 파일은 버전 쿼리(?v=…)를 붙여 precache 한다. GitHub Pages 는 모든 파일에 Cache-Control: max-age=600 을 주므로,
+   같은 URL 로 다시 받으면 CDN·브라우저 캐시가 최대 10분 동안 옛 파일을 돌려줄 수 있다. URL 이 바뀌면 그런 일이 없다.
+   실행 중에는 caches.match(…, {ignoreSearch:true}) 로 버전이 없는 요청과도 그대로 매칭된다. */
+const VERSIONED = [
+  './manifest.webmanifest',
   './vendor/supabase.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];
@@ -15,7 +22,8 @@ self.addEventListener('install', e => {
     caches.open(CACHE).then(c =>
       // 하나가 404여도 나머지는 캐시되도록 개별 처리
       /* (v7.8.4) 설치 때는 브라우저 HTTP 캐시를 건너뛰고(cache:'reload') 서버에서 새 파일을 받는다 — 호스팅이 Cache-Control 을 길게 주면 옛 index.html 이 새 캐시에 들어가던 문제 방지 */
-      Promise.all(ASSETS.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))
+      Promise.all(ASSETS.concat(VERSIONED.map(u => u + (u.includes('?') ? '&' : '?') + 'v=' + VERSION))
+        .map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))
     )
   );
   /* Updates wait for an explicit Upgrade action in Settings. */
@@ -24,7 +32,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      /* (v8.4) 같은 오리진의 다른 앱이 쓰는 캐시까지 지우지 않도록 SoonNote 캐시만 지운다. */
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('SoonNote-v') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -75,7 +84,7 @@ self.addEventListener('fetch', e => {
   // ── 그 외 정적 파일: 캐시 먼저, 없으면 네트워크(받으면 캐시) ──
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(hit =>
-      hit || fetch(e.request).then(res => {
+      hit || fetch(e.request, { cache: 'no-cache' }).then(res => {   /* (v8.5) 캐시에 없을 때는 브라우저 HTTP 캐시도 건너뛰고 서버에 확인한다 */
         if (res && res.ok && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
