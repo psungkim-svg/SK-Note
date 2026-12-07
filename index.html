@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ═══════════════════════════════════════════════════════════════
-  SoonNote  —  V8.6.4.1-beta
+  SoonNote  —  V8.6.4.2-beta
   (V6.0 → ... → V6.6 → V6.7 → V6.7.1)
 
 
@@ -326,7 +326,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-U7LYG5AGvIwtQ099K8ZpYE0hDWl8E3EhGjfaKVmGVpY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-hPLlW7cvt9e4e5IfWBkXCaEP7UKCV0//4HNDdIzhw7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1501,6 +1501,15 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 #folderOverlay.public-folder-list #fhFolderGrid > .fh-empty{flex:0 0 auto}
 #folderOverlay.public-folder-list #fhFolderGrid > .fh-folder{height:auto;overflow:visible}
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fi svg.full-folder-icon{width:1.45em;height:1.25em;overflow:visible;fill:none;stroke:none}
+
+/* v8.6.4.2: Shorter, non-shrinking folder rows. */
+#folderOverlay.public-folder-list #fhFolderGrid > .fh-folder{padding:.18em .35em!important;row-gap:.16em}
+#folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fi{width:1.35em;height:1.35em}
+#folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fi svg.full-folder-icon{width:1.0875em;height:.9375em}
+#folderOverlay.public-folder-list .private-vault-entry{padding:.18em .35em}
+#folderOverlay.public-folder-list .pv-icon{height:1.875em}
+#folderOverlay.public-folder-list .pv-icon svg{width:1.3125em;height:1.125em}
+#folderOverlay.public-folder-list .pv-name{gap:.05em}
 </style>
 </head>
 <body>
@@ -1975,7 +1984,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.6.4.1-beta';
+const APP_VER='8.6.4.2-beta';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
