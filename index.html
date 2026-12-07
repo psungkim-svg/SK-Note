@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ═══════════════════════════════════════════════════════════════
-  SoonNote  —  V8.6.4.3-beta
+  SoonNote  —  V8.6.4.4-beta
   (V6.0 → ... → V6.6 → V6.7 → V6.7.1)
 
 
@@ -326,7 +326,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-YkDzA8w/DvhjuZxRaH/Keck4CN2KnPNLJy7W17G3yPE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-Mmx0pJWMfnGwp2h+c6Bd9XPI55n2IvboqNTALHqUWG4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1517,6 +1517,14 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 /* Keep Private Vault and Vault Folder headings readable on narrow phones. */
 .doc-header{gap:.28em}.doc-header h2{font-size:.76em}.doc-header .doc-back{font-size:1.3em;padding:.1em}.doc-header .doc-manage{padding:.1em}.doc-header .doc-notes{font-size:.62em}
 
+
+/* Note thumbnail is only a live view; it is never written to storage. */
+.doc-note-preview{position:relative;display:block;width:2.2em;height:2.2em;flex:none;overflow:hidden;border-radius:.35em;background:#f7f6f3;border:1px solid #d6d1cb;box-sizing:border-box}
+.doc-note-paper{display:block;width:100%;height:100%;overflow:hidden;padding:8%;box-sizing:border-box;text-align:left;color:#433e3a;background:#fff}
+.doc-note-paper-title{display:block;overflow:hidden;white-space:nowrap;font-size:.24em;font-weight:800;line-height:1.25}
+.doc-note-paper-body{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all;white-space:normal;font-size:.19em;line-height:1.35;margin-top:.25em;font-weight:400}
+.doc-note-preview-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.doc-note-preview.has-photo .doc-note-preview-image{display:block}
 </style>
 </head>
 <body>
@@ -1991,7 +1999,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.6.4.3-beta';
+const APP_VER='8.6.4.4-beta';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -3132,9 +3140,9 @@ function toast(m){
 /* (v6.1) '오늘'이 한국어로 하드코딩돼 영어 모드에서도 한글이 나오던 문제 수정 */
 function fmtDate(ts){return fmtDateL(ts);}
 function plain(html){
-  const d=document.createElement('div');
+  const d=document.createElement('template');
   d.innerHTML=(html||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(div|p|li)>/gi,'\n');
-  return (d.textContent||'').replace(/\n{3,}/g,'\n\n');
+  return (d.content.textContent||'').replace(/\n{3,}/g,'\n\n');
 }
 /* ══════════ (v6.1) HTML 정화(sanitize) — XSS 차단 ══════════
    본문은 HTML 그대로 저장/표시된다. Supabase에서 내려온 내용이나 Import한
@@ -7097,7 +7105,25 @@ async function unifiedFolderMenu(ref){
 function vaultFolderRow(ref,data){
  const row=document.createElement('div');row.className='doc-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('폴더 열기: ','Open folder: ')+ref.name);const icon=document.createElement('span');icon.className='doc-folder-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 48 40" width="42" height="36" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h12l4 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#ffcc56" stroke="#ce9321" stroke-width="2"/></svg>';const meta=document.createElement('span');meta.className='doc-meta';const name=document.createElement('strong');name.textContent=ref.name;const sub=document.createElement('small');const notes=ref.noteId?VLT.notes.filter(n=>!n.deleted&&n.folder===ref.noteId).length:0,files=ref.docId?data.files.filter(x=>x.folder===ref.docId).length:0;sub.textContent=docText('노트 '+notes+'개 · 파일 '+files+'개',notes+' notes · '+files+' files');meta.append(name,sub);open.append(icon,meta);open.onclick=()=>{vaultPath.push(ref);vaultPage='folder';docFolder=ref.docId||'';docPaint()};const more=docButton('⋮',()=>unifiedFolderMenu(ref));more.className='doc-more';more.setAttribute('aria-label',docText('폴더 옵션: ','Folder options: ')+ref.name);row.append(open,more);return row;
 }
-function vaultNoteRow(n){const row=document.createElement('div');row.className='doc-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('노트 열기: ','Open note: ')+(n.title||docText('제목 없음','Untitled')));const icon=document.createElement('span');icon.className='doc-note-icon';icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>';const meta=document.createElement('span');meta.className='doc-meta';const title=document.createElement('strong');title.textContent=n.title||docText('제목 없음','Untitled');const sub=document.createElement('small');sub.textContent=n.type==='check'?docText('체크리스트','Checklist'):plain(n.content||'').replace(/\s+/g,' ').slice(0,70);meta.append(title,sub);open.append(icon,meta);open.onclick=()=>openEditor(n.id);row.append(open);return row}
+function vaultNoteText(n){const t=document.createElement('template');t.innerHTML=String(n.content||'');return t.content.textContent||''}
+/* Memory-only Vault note thumbnails: never persist derived image copies or load remote URLs. */
+function vaultNoteThumb(n){
+ const box=document.createElement('span');box.className='doc-note-preview';box.setAttribute('aria-hidden','true');
+ const card=document.createElement('span');card.className='doc-note-paper';const h=document.createElement('span');h.className='doc-note-paper-title';h.textContent=String(n.title||docText('제목 없음','Untitled')).slice(0,60);const content=document.createElement('span');content.className='doc-note-paper-body';
+ const parsed=document.createElement('template');parsed.innerHTML=String(n.content||'');
+ let imageSource='';
+ for(const el of parsed.content.querySelectorAll('img,a[data-pid]')){
+  if(el.tagName==='IMG'){const src=String(el.getAttribute('src')||'').trim();if(src.length<4000000&&/^data:image\/(png|jpe?g|gif|webp|bmp);base64,[a-z0-9+/=\s]+$/i.test(src)){imageSource=src;break}}
+  else{const pid=el.getAttribute('data-pid'),meta=pid&&VLT.photolinks&&VLT.photolinks[pid],f=pid&&PL._session.get(pid);if(meta&&f instanceof Blob&&/^image\//i.test(f.type||meta.mime||'')){try{imageSource=URL.createObjectURL(f);docURLs.push(imageSource);break}catch(_){}}}
+ }
+ parsed.content.querySelectorAll('a[data-pid]').forEach(x=>x.remove());
+ let copy=n.type==='check'?(Array.isArray(n.items)?n.items.slice(0,5).map(x=>(x&&x.done?'☑ ':'☐ ')+String(x&&x.text||'')).join(' '):''):String(parsed.content.textContent||'');
+ content.textContent=copy.replace(/\s+/g,' ').trim().slice(0,180)||docText('내용 없음','No content');card.append(h,content);box.append(card);
+ if(imageSource){const img=document.createElement('img');img.alt='';img.className='doc-note-preview-image';img.onload=()=>{if(img.isConnected&&ui.vault&&VLT.key)box.classList.add('has-photo')};img.onerror=()=>{img.remove();box.classList.remove('has-photo')};img.src=imageSource;box.append(img)}
+ return box;
+}
+
+function vaultNoteRow(n){const row=document.createElement('div');row.className='doc-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('노트 열기: ','Open note: ')+(n.title||docText('제목 없음','Untitled')));const icon=vaultNoteThumb(n);const meta=document.createElement('span');meta.className='doc-meta';const title=document.createElement('strong');title.textContent=n.title||docText('제목 없음','Untitled');const sub=document.createElement('small');sub.textContent=n.type==='check'?docText('체크리스트','Checklist'):vaultNoteText(n).replace(/\s+/g,' ').slice(0,70);meta.append(title,sub);open.append(icon,meta);open.onclick=()=>openEditor(n.id);row.append(open);return row}
 function vaultFileRow(f){const row=document.createElement('div');row.className='doc-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('파일 열기: ','Open file: ')+f.name);const thumb=document.createElement('span');thumb.className='doc-thumb';thumb.textContent=f.mime==='application/pdf'?'PDF':'🖼';const meta=document.createElement('span');meta.className='doc-meta';const name=document.createElement('strong');name.textContent=f.name;const sub=document.createElement('small');sub.textContent=docPrettySize(f.size)+(f.mime==='application/pdf'?' · PDF':'');meta.append(name,sub);open.append(thumb,meta);open.onclick=()=>docView(f);const more=docButton('⋮',()=>docMenu(f,false));more.className='doc-more';more.setAttribute('aria-label',docText('파일 옵션: ','File options: ')+f.name);row.append(open,more);if(f.mime!=='application/pdf')docObserveThumbnail(thumb,f);return row}
 function docPaint(){
  docRevoke();const el=$('#docOverlay');if(!el||!ui.vault||!VLT.key){docClear();return}el.textContent='';const panel=document.createElement('div');panel.className='doc-shell';el.append(panel);
