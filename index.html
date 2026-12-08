@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ═══════════════════════════════════════════════════════════════
-  SoonNote  —  V8.6.4.6-beta
+  SoonNote  —  V8.6.4.8-beta
   (V6.0 → ... → V6.6 → V6.7 → V6.7.1)
 
 
@@ -326,7 +326,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-WlQUpQbKTM2bAcjMHlswIKy9v/trHsPb0hJYjb2npek='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-/xvQAi7E39QYYN9mm2V3dRaAqu82QWSj9Y2PUvPoXEY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1545,6 +1545,15 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 .doc-note-row{border-bottom:2px solid #c9c0b9}
 .doc-note-row:first-child{border-top:2px solid #c9c0b9}
 html[data-theme="dark"] .doc-note-row{border-color:#70665f}
+
+.folder-actions-overlay{z-index:140;align-items:center;justify-content:center;padding:16px;background:#0006}
+.folder-actions-box{width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;background:var(--card);color:var(--text);border-radius:14px;padding:14px;box-shadow:0 8px 28px #0004}
+.folder-actions-box h2{font-size:.9em;margin:.2em .4em .5em;overflow-wrap:anywhere}.folder-actions-box button{display:block;width:100%;text-align:left;padding:.65em;border:0;border-radius:7px;background:transparent;color:var(--text);font:inherit;font-size:.78em}.folder-actions-box button:active{background:var(--chip)}.folder-actions-box button.danger{color:var(--danger)}
+
+/* Folder move picker and reminders must be above the originating Vault/editor. */
+#folderOverlay.vault-move-picker{z-index:52}
+#remindOverlay{z-index:80}
+#btnMainMore,#edKebab,#fhMoreBtn,#fdMoreBtn,.doc-header .doc-manage,.doc-row .doc-more{font-family:Arial,sans-serif!important;font-weight:400!important}
 </style>
 </head>
 <body>
@@ -2019,7 +2028,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.6.4.6-beta';
+const APP_VER='8.6.4.8-beta';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -3396,7 +3405,10 @@ function dlg(msg,opt={}){
     ok.className='btn '+(opt.danger?'danger':'primary');
     const no=$('#dlgNo'); no.textContent=opt.noText||L('취소','Cancel');   /* (v7.8.6) 두 번째 선택지 문구(옵션) */
     ovOpen(ov);
-    const done=v=>{if(done.settled)return;done.settled=true;let timer;const finish=()=>{clearTimeout(timer);window.removeEventListener('popstate',finish);res(v)};window.addEventListener('popstate',finish,{once:true});ovCloseUi(ov);ok.onclick=null;$('#dlgNo').onclick=null;inp.onkeydown=null;document.removeEventListener('keydown',esc2);timer=setTimeout(finish,500)};
+    const cleanup=()=>{window.removeEventListener('popstate',onBack);ok.onclick=null;$('#dlgNo').onclick=null;inp.onkeydown=null;document.removeEventListener('keydown',esc2)};
+    const onBack=()=>{if(!done.settled&&!ov.classList.contains('show')){done.settled=true;cleanup();res(opt.input?null:(opt.noText?undefined:false))}};
+    const done=v=>{if(done.settled)return;done.settled=true;cleanup();let timer;const finish=()=>{clearTimeout(timer);window.removeEventListener('popstate',finish);res(v)};window.addEventListener('popstate',finish,{once:true});ovCloseUi(ov);timer=setTimeout(finish,500)};
+    window.addEventListener('popstate',onBack);
     const esc2=e=>{if(e.key==='Escape')done(opt.input?null:(opt.noText?undefined:false))};   /* noText 가 있으면 Esc = 취소(undefined) */
     ok.onclick=()=>done(opt.input?inp.value.trim():true);
     $('#dlgNo').onclick=()=>done(opt.input?null:false);
@@ -3941,6 +3953,7 @@ $('#selAll').onclick=e=>{
 };
 /* (v7.5.4 요청2) 선택바 '이동' = 선택한 노트를 폴더로 이동 — ⋮ '노트 이동' 흐름과 동일한 slot 구조([hub, select S1, move S2])를
    일반 노트 화면·폴더 상세(일반+Vault) 어디서든 재현해 Back 한 겹 규칙·moveSelectedNotes의 pop 계산과 정확히 일치 */
+function refreshVaultAfterMove(){if(!ui.vault||!VLT.key||!$('#docOverlay').classList.contains('show'))return;docPaint();closeFolderOverlayNow()}
 function startMoveFlow(ids){   /* (v7.8.0) 선택바 '이동'과 편집기 ⋮ '이동'이 공유하는 흐름 */
   if(!ids.length)return;
   lastBackHint=Date.now();   /* exitSel의 back이 메인 화면 step-5에 닿아 '한 번 더' 토스트+push가 나오지 않게 */
@@ -5184,7 +5197,7 @@ function buildKebab(){
   const n=cur();if(!n)return;
   const m=$('#edMenu');m.innerHTML='';
   const item=(emo,label,fn,cls)=>{const b=document.createElement('button');b.className='menuitem'+(cls?' '+cls:'');
-    b.innerHTML=`<span class="emo">${emo}</span> ${label}`;b.onclick=()=>{m.classList.remove('show');histPop();fn()};m.append(b)};
+    b.innerHTML=`<span class="emo">${emo}</span> ${label}`;b.onclick=()=>{m.classList.remove('show');histPop();navAfterHistory(()=>fn())};m.append(b)};
   item('📌',n.pinned?L('고정 해제','Unpin'):L('상단 고정','Pin to top'),async()=>{n.pinned=!n.pinned;n.updatedAt=Date.now();n.dirty=true;schedSave();if(n.pinned)await showPinnedNotification(n);else{await closePinnedNotification(n.id);toast(L('상단 고정을 해제했습니다.','Unpinned.'));}});
   item('⏰',L('알림 설정','Reminder'),()=>openRemind(n.id));
   /* (v7.8.0) '이동' 복원 — 편집기를 닫고 선택바 이동과 같은 대상 선택 화면(첫 화면/폴더/Vault)을 연다 */
@@ -5237,7 +5250,7 @@ async function moveFromVault(n){
   if(ui.editingId===id)flushEd(true);
   if(!(await moveVaultNotesToRegular([id],'')))return;
   if(ui.editingId===id){ui.editingId=null;ovCloseUi($('#edOverlay'));}
-  render();toast(tr('Moved to normal notes','toast_fromvault'));
+  render();if(ui.vault&&$('#docOverlay').classList.contains('show')&&!docPreview)docPaint();toast(tr('Moved to normal notes','toast_fromvault'));
 }
 async function shareNote(n){
   const text=(n.title?n.title+'\n\n':'')+(n.type==='check'?(n.items||[]).map(i=>(i.done?'☑ ':'☐ ')+i.text).join('\n'):plain(n.content));
@@ -5246,10 +5259,17 @@ async function shareNote(n){
 }
 /* (v7.5.8 요청3) moveNoteFolder()/moveToVault()(편집기 케밥 전용) 제거 — Vault 이동은 폴더 화면 ➡️ 이동(비밀번호 팝업) 경로만 사용 */
 async function deleteFromEditor(){
-  const n=cur();if(!n)return;
+  const n=cur();if(!n)return;const id=n.id,vault=ui.vault,key=VLT.key;
   if(!await dlg(L('휴지통으로 이동할까요?','Move to trash?'),{okText:L('삭제','Delete')}))return;
-  n.deleted=true;n.updatedAt=Date.now();n.dirty=true;ui.editingId=null;persistActive();
-  ovCloseUi($('#edOverlay'));render();if(!ui.vault)syncSoon();
+  if(ui.editingId!==id||ui.vault!==vault||(vault&&(!key||VLT.key!==key)))return;
+  clearTimeout(edSaveTimer);flushEd(true);
+  const before={deleted:n.deleted,updatedAt:n.updatedAt,dirty:n.dirty};n.deleted=true;n.updatedAt=Date.now();n.dirty=true;
+  const saved=await persistFolderState();
+  if(!saved){if(!vault||VLT.key===key)Object.assign(n,before);toast(L('삭제를 저장하지 못했습니다. 노트는 그대로 유지됩니다.','Could not save deletion; the note remains.'));return}
+  if(ui.editingId===id){ui.editingId=null;try{STORE.removeItem('sk.lastEd')}catch(_){}ovCloseUi($('#edOverlay'))}
+  scheduleReminders();render();if(!vault)syncSoon();
+  if(vault&&ui.vault&&VLT.key===key&&$('#docOverlay').classList.contains('show')&&!docPreview)docPaint();
+  toast(L('휴지통으로 옮겼습니다.','Moved to trash.'));
 }
 
 /* 알림 설정 다이얼로그 */
@@ -5388,7 +5408,7 @@ function persistFolderState(){return ui.vault?VLT.persist():Promise.resolve(save
 function setFolderHubPage(page){
   folderHub.page=page;
   const overlay=$('#folderOverlay'),fab=$('#fhFab');
-  if(overlay){overlay.classList.toggle('vault-folder',ui.vault);overlay.classList.toggle('public-folder-list',!ui.vault);}
+  if(overlay){overlay.classList.toggle('vault-folder',ui.vault);overlay.classList.toggle('public-folder-list',!ui.vault);overlay.classList.toggle('vault-move-picker',ui.vault&&page==='select'&&$('#docOverlay').classList.contains('show'));}
   if(fab){const visible=page==='hub'||page==='detail';fab.classList.toggle('hidden',!visible);fab.title=page==='detail'?L('새 노트','Add note'):L('새 폴더','Add folder');fab.setAttribute('aria-label',fab.title);}
   [['folderHubPage','hub'],['folderDetailPage','detail'],['folderSelectPage','select'],['folderTrashPage','trash']].forEach(([id,p])=>$('#'+id).classList.toggle('hidden',p!==page));
   closeFolderMore();
@@ -5412,7 +5432,7 @@ function folderHubBack(){if(folderHub.moveCommitPending)return;if(folderHub.page
 /* (v7.5.3 요청2) 폴더 타일 '길게 눌러 이름 변경' 기능 제거 — 탭으로만 폴더를 연다. 이름 변경은 폴더 상세 제목 인라인 박스(startFolderInlineRename) */
 function folderRecentLabel(id){const ts=NOTES().filter(n=>!n.deleted&&n.folder===id).reduce((latest,n)=>{const raw=n.updatedAt;let t=Number(raw);if(!Number.isFinite(t)&&typeof raw==='string')t=Date.parse(raw);return Number.isFinite(t)&&t>latest&&t<=8640000000000000?t:latest},0);if(!ts)return ' · '+L('수정일 없음','No modified date');try{return ' · '+L('수정 ','Updated ')+new Intl.DateTimeFormat(locale(),{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ts))}catch(_){return ' · '+L('수정일 없음','No modified date')}}
 function sortFolderCollection(list){const mode=folderSort(curSettings());return list.sort((a,b)=>{const ac=NOTES().filter(n=>!n.deleted&&n.folder===a.id).length,bc=NOTES().filter(n=>!n.deleted&&n.folder===b.id).length;if(mode==='recent')return(b.createdAt||0)-(a.createdAt||0);if(mode==='color'){const ca=folderColorIdx(a),cb=folderColorIdx(b);const ka=ca<0?NCOLORS:ca,kb=cb<0?NCOLORS:cb;if(ka!==kb)return ka-kb;return folderName(a).localeCompare(folderName(b),locale())}if(mode==='count')return bc-ac||folderName(a).localeCompare(folderName(b),locale());return folderName(a).localeCompare(folderName(b),locale())})}
-function renderFolderHub(){setFolderHubPage('hub');threeTabs($('#fhBottomBar'),ui.vault?'vault':'folder');   /* (v7.9.2) */vaultFolderStatus();const sc=curSettings();$('#fhTitle').textContent=ui.vault?'Vault':L('폴더','Folders');$('#fhSearch').placeholder=L('폴더 또는 노트 검색','Search folders or notes');$('#fhAddInput').placeholder=L('새 폴더 이름','New folder name');$('#fhAddRow').dataset.title=L('새 폴더 만들기','New folder');$('#fhAddSave').textContent=L('추가','Add');$('#fhAddRow').classList.toggle('hidden',!folderHub.addOpen);$('#fhSearchRow').classList.toggle('hidden',!folderHub.searchOpen);const q=$('#fhSearch').value.trim().toLowerCase(),grid=$('#fhFolderGrid');grid.className='view-grid-s';grid.style.setProperty('--folder-hub-cols',4);   /* (v7.5.3 request 4) folders fixed at 4 per row — normal+Vault */grid.innerHTML='';grid.classList.toggle('fsel-on',!!folderHub.fselOn);renderFolderSelBar();renderAddColors();let arr=ALL_FOLDERS().filter(f=>!f.deleted);if(q)arr=arr.filter(f=>folderName(f).toLowerCase().includes(q)||NOTES().some(n=>!n.deleted&&n.folder===f.id&&fHit(n,q)));sortFolderCollection(arr).forEach(f=>{const b=document.createElement('button');b.type='button';b.className='fh-folder';b.dataset.id=f.id;b.style.setProperty('--fcbg',folderColorBg(f));const _fh=folderColorHead(f);if(_fh)b.style.setProperty('--fchead',_fh);const count=NOTES().filter(n=>!n.deleted&&n.folder===f.id).length,icon=document.createElement('span'),name=document.createElement('span'),meta=document.createElement('span'),sel=document.createElement('span');sel.className='fsel';sel.textContent='✓';icon.className='fi';icon.innerHTML='<svg class="full-folder-icon" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h12l4 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="var(--fchead,#ffcc56)" stroke="#b47b30" stroke-width="2"/></svg>';name.className='fn';name.textContent=folderName(f);meta.className='fc';meta.textContent=L('노트 '+count+'개',count+' notes')+folderRecentLabel(f.id);b.append(sel,icon,name,meta);if(folderHub.fsel.has(f.id))b.classList.add('fsel-checked');/* (v7.6.9) '노트 N' 블록을 누르면 삭제 선택 모드, 선택 모드에서는 카드 탭 = 토글 */attachFolderCardSelection(b,f.id);grid.append(b)   /* (v7.9.9) 꾹 누르면 선택 모드, '노트:N' 탭 선택은 제거 */});if(!arr.length){const e=document.createElement('div');e.className='fh-empty';e.textContent=q?L('찾는 폴더나 노트가 없습니다.','No matching folders or notes.'):L('아직 폴더가 없습니다. 아래의 ＋로 새 폴더를 만드세요.','No folders yet. Use the + button below to create one.');grid.append(e)}if(!ui.vault&&!folderHub.fselOn&&(!q||'vault'.includes(q))){const pv=document.createElement('button');pv.type='button';pv.className='private-vault-entry';pv.id='privateVaultEntry';const icon=document.createElement('span');icon.className='pv-icon';icon.innerHTML='<svg viewBox="0 0 48 40" width="42" height="36" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h12l4 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#ffcc56" stroke="#ce9321" stroke-width="2"/><rect x="18" y="21" width="12" height="10" rx="2" fill="#337db5"/><path d="M21 21v-3a3 3 0 0 1 6 0v3" fill="none" stroke="#337db5" stroke-width="2"/></svg>';const label=document.createElement('span');label.className='pv-name';const name=document.createElement('strong');name.textContent='Vault';const sub=document.createElement('small');sub.textContent=VLT.key&&VLT._autoUntil>Date.now()?L('열림 · 자동 잠금 '+VLT.autoLockValue()+'분','Unlocked · auto-lock '+VLT.autoLockValue()+' min'):L('잠김','Locked');label.append(name,sub);pv.append(icon,label);pv.onclick=()=>openPrivateVault('folder');grid.append(pv)}}
+function renderFolderHub(){setFolderHubPage('hub');threeTabs($('#fhBottomBar'),ui.vault?'vault':'folder');   /* (v7.9.2) */vaultFolderStatus();const sc=curSettings();$('#fhTitle').textContent=ui.vault?'Vault':L('폴더','Folders');$('#fhSearch').placeholder=L('폴더 또는 노트 검색','Search folders or notes');$('#fhAddInput').placeholder=L('새 폴더 이름','New folder name');$('#fhAddRow').dataset.title=L('새 폴더 만들기','New folder');$('#fhAddSave').textContent=L('추가','Add');$('#fhAddRow').classList.toggle('hidden',!folderHub.addOpen);$('#fhSearchRow').classList.toggle('hidden',!folderHub.searchOpen);const q=$('#fhSearch').value.trim().toLowerCase(),grid=$('#fhFolderGrid');grid.className='view-grid-s';grid.style.setProperty('--folder-hub-cols',4);   /* (v7.5.3 request 4) folders fixed at 4 per row — normal+Vault */grid.innerHTML='';grid.classList.toggle('fsel-on',!!folderHub.fselOn);renderFolderSelBar();renderAddColors();let arr=ALL_FOLDERS().filter(f=>!f.deleted);if(q)arr=arr.filter(f=>folderName(f).toLowerCase().includes(q)||NOTES().some(n=>!n.deleted&&n.folder===f.id&&fHit(n,q)));sortFolderCollection(arr).forEach(f=>{const b=document.createElement('button');b.type='button';b.className='fh-folder';b.dataset.id=f.id;b.style.setProperty('--fcbg',folderColorBg(f));const _fh=folderColorHead(f);if(_fh)b.style.setProperty('--fchead',_fh);const count=NOTES().filter(n=>!n.deleted&&n.folder===f.id).length,icon=document.createElement('span'),name=document.createElement('span'),meta=document.createElement('span'),sel=document.createElement('span');sel.className='fsel';sel.textContent='✓';icon.className='fi';icon.innerHTML='<svg class="full-folder-icon" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h12l4 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="var(--fchead,#ffcc56)" stroke="#b47b30" stroke-width="2"/></svg>';name.className='fn';name.textContent=folderName(f);meta.className='fc';meta.textContent=L('노트 '+count+'개',count+' notes')+folderRecentLabel(f.id);b.append(sel,icon,name,meta);if(folderHub.fsel.has(f.id))b.classList.add('fsel-checked');/* (v7.6.9) '노트 N' 블록을 누르면 삭제 선택 모드, 선택 모드에서는 카드 탭 = 토글 */attachFolderCardSelection(b,f.id);grid.append(b)   /* (v7.9.9) 꾹 누르면 선택 모드, '노트:N' 탭 선택은 제거 */});if(!arr.length){const e=document.createElement('div');e.className='fh-empty';e.textContent=q?L('찾는 폴더나 노트가 없습니다.','No matching folders or notes.'):L('아직 폴더가 없습니다. 아래의 ＋로 새 폴더를 만드세요.','No folders yet. Use the + button below to create one.');grid.append(e)}}
 function sortDetailNotes(arr){const sort=folderNoteSort(curSettings());return arr.sort((a,b)=>{if(sort==='color')return(a.color||0)-(b.color||0)||b.updatedAt-a.updatedAt;if(sort==='updated')return(b.pinned?1:0)-(a.pinned?1:0)||b.updatedAt-a.updatedAt;if(sort==='created')return(b.pinned?1:0)-(a.pinned?1:0)||b.createdAt-a.createdAt;if(sort==='title')return(a.title||'').localeCompare(b.title||'',locale());return(b.pinned?1:0)-(a.pinned?1:0)||(a.sortIndex||0)-(b.sortIndex||0)})}
 function hq(txt,q){const raw=esc(txt||'');if(!q)return raw;try{return raw.replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>'<mark>'+m+'</mark>')}catch(_){return raw}}
 function folderNoteCard(n,q){const dark=isDark(),PAL=dark?COLORS_D:COLORS,HEAD=dark?HEADS_D:HEADS_L,el=document.createElement('div');el.className='note';el.dataset.id=n.id;el.style.setProperty('--nc',PAL[n.color||0]);el.style.setProperty('--tc',HEAD[n.color||0]);let body='';if(n.type==='check'){const done=(n.items||[]).filter(i=>i.done).length,tot=(n.items||[]).length;body=`<div class="body">${(n.items||[]).slice(0,4).map(i=>`${i.done?'☑':'☐'} ${hq(i.text,q)}`).join('<br>')}</div><div class="prog">☑ ${done}/${tot}</div>`}else body=`<div class="body">${hq(plain(n.content||'').slice(0,160),q)}</div>`;const rem=n.remindAt&&n.remindAt>Date.now();
@@ -5424,11 +5444,74 @@ function folderNoteCard(n,q){const dark=isDark(),PAL=dark?COLORS_D:COLORS,HEAD=d
   attachFolderNoteSelection(el,n);
   return el}
 /* Folder tiles share the same jitter-tolerant long-press selection behavior. */
+/* Folder actions use confirmation and preserve originals whenever a destination write fails. */
+let folderActionBusy=false;
+function showVaultTools(){
+ let ov=$('#vaultToolsOverlay');if(!ov){ov=document.createElement('div');ov.id='vaultToolsOverlay';ov.className='overlay folder-actions-overlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ovCloseUi(ov)}}
+ ov.textContent='';const box=document.createElement('div');box.className='folder-actions-box';const h=document.createElement('h2');h.textContent=L('Vault 도구','Vault tools');box.append(h);
+ for(const [label,act] of [[L('Vault 휴지통','Vault trash'),'trash'],[L('노트 이동','Move notes'),'move'],[L('취소','Cancel'),'cancel']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{ovCloseUi(ov);if(act==='cancel')return;afterVaultHistory(()=>{if(!ui.vault||!VLT.key)return;docClear();histPop();afterVaultHistory(()=>{if(!ui.vault||!VLT.key)return;openFolderMgr();if(act==='trash')openFolderTrash();else openAllNoteSelect()})})};box.append(b)}ov.append(box);ovOpen(ov)
+}
+function showFolderActions(kind,ref){
+ let ov=$('#folderActionsOverlay');if(!ov){ov=document.createElement('div');ov.id='folderActionsOverlay';ov.className='overlay folder-actions-overlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ovCloseUi(ov)}}
+ ov.textContent='';const box=document.createElement('div');box.className='folder-actions-box';const title=document.createElement('h2');title.textContent=kind==='normal'?ref.name:ref.name;box.append(title);
+ for(const [label,act] of [[L('이름 변경','Rename'),'rename'],[L('이동','Move'),'move'],[L('삭제','Delete'),'delete'],[L('취소','Cancel'),'cancel']]){const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.className=act==='delete'?'danger':'';btn.onclick=()=>{ovCloseUi(ov);if(act!=='cancel')afterVaultHistory(()=>folderAction(kind,ref,act))};box.append(btn)}ov.append(box);ovOpen(ov)
+}
+async function folderAction(kind,ref,act){
+ if(folderActionBusy)return;
+ if(kind==='normal'){
+  if(ui.vault)return;
+  const f=S.folders.find(x=>x.id===ref.id&&!x.deleted);if(!f)return;
+  if(act==='rename'){await renameFolderById(f.id);return}
+  if(act==='delete'){folderHub.fselOn=true;folderHub.fsel=new Set([f.id]);await trashSelectedFolders();if(folderHub.fselOn){folderHub.fselOn=false;folderHub.fsel.clear();renderFolderHub()}return}
+  if(act==='move'){
+   if(S.notes.some(n=>n.deleted&&n.folder===f.id)){toast(L('이 폴더의 휴지통 노트를 먼저 복원하거나 정리하세요.','Restore or clear this folder’s trashed notes first.'));return}
+   if(!await dlg(L('이 폴더와 노트를 Vault로 옮길까요? 노트의 연결 사진 원본은 기기에 그대로 남을 수 있습니다.','Move this folder and notes to Vault? Linked photo originals may remain on the device.'),{okText:L('Vault로 이동','Move to Vault')}))return;
+   if(VLT.key&&VLT.auth&&VLT._autoUntil>Date.now()){await moveNormalFolderToVault(f.id);return}
+   if(!hasVaultPin()){toast(L('먼저 Vault를 열어 비밀번호를 설정하세요.','Set up Vault before moving a folder.'));return}
+   if(VLT.key&&VLT._autoUntil<=Date.now())VLT.leave();VLT.pendingTransfer={stage:'folder',folderId:f.id};VLT.open();return;
+  }
+ }else{
+  if(!ui.vault||!VLT.key)return;
+  if(act==='rename'){await unifiedFolderMenu(ref,true);return}
+  if(act==='delete'){await unifiedFolderMenu(ref,false);return}
+  if(act==='move'){await moveVaultFolderToNormal(ref);return}
+ }
+}
+async function moveNormalFolderToVault(id){
+ if(folderActionBusy||ui.vault||!VLT.key)return;folderActionBusy=true;
+ try{
+  const f=S.folders.find(x=>x.id===id&&!x.deleted);if(!f)return;
+  if(S.notes.some(n=>n.deleted&&n.folder===id)){toast(L('휴지통 노트를 먼저 확인하세요.','Check trashed notes first.'));return}
+  const nf={id:uid(),name:f.name,color:f.color||0,createdAt:Date.now(),deleted:false,_synced:false};VLT.folders.push(nf);
+  if(!await VLT.persist()){VLT.folders=VLT.folders.filter(x=>x.id!==nf.id);toast(L('Vault 폴더를 저장하지 못했습니다. 원본은 유지됩니다.','Vault save failed. The original remains.'));return}
+  const ids=S.notes.filter(n=>!n.deleted&&n.folder===id).map(n=>n.id);
+  if(ids.length&&!await moveNormalNotesToVault(ids,nf.id)){toast(L('이동을 완료하지 못했습니다. 일반 폴더와 Vault를 확인하세요.','Move was not completed. Check both folders.'));return}
+  const old={deleted:f.deleted,deletedAt:f.deletedAt,syncDelete:f._syncDelete,synced:f._synced};f.deleted=true;f.deletedAt=Date.now();f._syncDelete=true;f._synced=true;
+  if(!save()){Object.assign(f,{deleted:old.deleted,deletedAt:old.deletedAt,_syncDelete:old.syncDelete,_synced:old.synced});toast(L('노트는 Vault에 보관되었지만 일반 폴더 정리는 완료되지 않았습니다. 두 화면을 확인하세요.','Notes are in Vault, but source folder cleanup failed. Check both screens.'));return}
+  syncSoon();renderFolderHub();render();toast(L('폴더와 노트를 Vault로 옮겼습니다.','Folder and notes moved to Vault.'));
+ }finally{folderActionBusy=false}
+}
+async function moveVaultFolderToNormal(ref){
+ if(folderActionBusy||!ui.vault||!VLT.key)return;
+ const d=docData(),linkedPhoto=ref.noteId&&VLT.notes.some(n=>!n.deleted&&n.folder===ref.noteId&&(/<img\b/i.test(String(n.content||''))||/\bdata-pid\s*=/i.test(String(n.content||''))));if(linkedPhoto||(ref.docId&&(d.files.some(f=>f.folder===ref.docId)||d.folders.some(f=>f.parent===ref.docId)))){await dlg(L('사진·파일이나 하위 폴더가 있어 이동할 수 없습니다. Vault에 그대로 보관됩니다.','Folders containing files or subfolders cannot be moved. They remain in Vault.'),{okText:L('확인','OK')});return}
+ if(ref.noteId&&VLT.notes.some(n=>n.deleted&&n.folder===ref.noteId)){await dlg(L('이 폴더의 휴지통 노트를 먼저 확인하세요.','Check trashed notes in this folder first.'),{okText:L('확인','OK')});return}
+ if(!await dlg(L('이 폴더와 노트를 일반 폴더로 옮길까요? 일반 노트는 Vault 암호화가 해제되고 동기화될 수 있습니다.','Move this folder and notes out of Vault? They will be unencrypted and may sync.'),{danger:true,okText:L('암호화 해제 후 이동','Move unencrypted')}))return;
+ if(!ui.vault||!VLT.key)return;folderActionBusy=true;
+ try{
+  const f={id:uid(),name:ref.name,color:0,createdAt:Date.now(),deleted:false,_synced:false};S.folders.push(f);
+  if(!save()){S.folders=S.folders.filter(x=>x.id!==f.id);toast(L('일반 폴더 저장에 실패했습니다. Vault 원본은 유지됩니다.','Regular folder save failed; Vault is unchanged.'));return}
+  const ids=ref.noteId?VLT.notes.filter(n=>!n.deleted&&n.folder===ref.noteId).map(n=>n.id):[];
+  if(ids.length&&!await moveVaultNotesToRegular(ids,f.id)){toast(L('이동을 완료하지 못했습니다. 두 화면을 확인하세요.','Move was not completed. Check both screens.'));return}
+  const ok=await vaultFolderMutation(data=>{if(ref.noteId)VLT.folders=VLT.folders.filter(x=>x.id!==ref.noteId);if(ref.docId){data.folders=data.folders.filter(x=>x.id!==ref.docId);if(data.folderLinks)delete data.folderLinks[ref.docId]}});
+  syncSoon();docPaint();if(ok)toast(L('폴더와 노트를 일반 폴더로 옮겼습니다.','Folder and notes moved to regular folders.'));else toast(L('노트는 일반 폴더에 저장됐지만 Vault 폴더 정리는 완료되지 않았습니다.','Notes were saved normally, but Vault folder cleanup failed.'));
+ }finally{folderActionBusy=false}
+}
+
 function attachFolderCardSelection(el,id){
   el.addEventListener('contextmenu',e=>e.preventDefault());
   if(folderHub.fselOn){el.onclick=()=>toggleFolderSel(id);return}
   el.onclick=()=>{if(el._longPressConsumed){el._longPressConsumed=false;return}openFolderDetail(id)};
-  bindLongPress(el,()=>{folderHub.fselOn=true;folderHub.fsel.add(id);renderFolderHub()});
+  bindLongPress(el,()=>{const f=ALL_FOLDERS().find(x=>x.id===id&&!x.deleted);if(f)showFolderActions('normal',f)});
 }
 /* 폴더 상세 노트도 첫 화면과 같은 jitter-tolerant long-press selection 사용 */
 function attachFolderNoteSelection(el,n){
@@ -5759,9 +5842,9 @@ async function moveSelectedVaultNotesToRegular(destFolderId){
   folderHub.select.clear();folderHub.selectMode='notes';folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();
   if(fromMove){if(wasL1)histPop();histPop()}
   histPop();setFolderHubPage('hub');renderFolderHub();render();
-  toast(L('선택한 노트를 일반 노트로 옮겼습니다.','Selected notes moved to regular notes.'));
+  refreshVaultAfterMove();toast(L('선택한 노트를 일반 노트로 옮겼습니다.','Selected notes moved to regular notes.'));
 }
-async function moveSelectedNotes(folderId){const ids=[...folderHub.select];if(!ids.length)return;const changed=NOTES().filter(n=>ids.includes(n.id)).map(n=>[n,n.folder]);changed.forEach(([n])=>{n.folder=folderId;n.updatedAt=Date.now();n.dirty=true});const saved=await persistFolderState();if(!saved){changed.forEach(([n,old])=>n.folder=old);toast(L('노트를 옮기지 못했습니다.','Could not move notes.'));return}if(!ui.vault)syncSoon();folderHub.select.clear();const fromMove=folderHub.selectMode==='move';const wasL1=fromMove&&(folderHub.moveLevel||0)===1;folderHub.selectMode='notes';folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();if(fromMove){if(wasL1)histPop();histPop();}histPop();setFolderHubPage('hub');renderFolderHub();render();toast(L('선택한 노트를 옮겼습니다.','Selected notes moved.'))}
+async function moveSelectedNotes(folderId){const ids=[...folderHub.select];if(!ids.length)return;const changed=NOTES().filter(n=>ids.includes(n.id)).map(n=>[n,n.folder]);changed.forEach(([n])=>{n.folder=folderId;n.updatedAt=Date.now();n.dirty=true});const saved=await persistFolderState();if(!saved){changed.forEach(([n,old])=>n.folder=old);toast(L('노트를 옮기지 못했습니다.','Could not move notes.'));return}if(!ui.vault)syncSoon();folderHub.select.clear();const fromMove=folderHub.selectMode==='move';const wasL1=fromMove&&(folderHub.moveLevel||0)===1;folderHub.selectMode='notes';folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();if(fromMove){if(wasL1)histPop();histPop();}histPop();setFolderHubPage('hub');renderFolderHub();render();refreshVaultAfterMove();toast(L('선택한 노트를 옮겼습니다.','Selected notes moved.'))}
 function startVaultMoveDrill(){const ids=[...folderHub.select];if(!ids.length)return;
   histPush();   /* (v7.5.6 요청3) 단계(=Vault 내용 화면) 1 slot */
   if(VLT.key&&VLT.auth){ folderHub.moveLevel=1;folderHub.moveDest='vault';clearMoveTarget();renderFolderMoveTargets();return; }
@@ -5781,7 +5864,7 @@ async function finishVaultMove(destFolderId){
   if(wasL1)histPop();
   vaultTransferCloseFolderHub();render();
   toast(L('선택한 노트를 Vault로 암호화해 옮겼습니다.','Selected notes were encrypted and moved to Vault.'));
-  VLT.enter();
+  privateVaultIntent=true;VLT.enter();
 }
 async function deleteSelectedNotes(){const ids=[...folderHub.select];if(!ids.length)return;if(!await dlg(L(`선택한 ${ids.length}개 노트를 휴지통으로 옮길까요?`,`Move ${ids.length} selected note(s) to trash?`),{danger:true,okText:L('휴지통으로','Move to trash')}))return;const changed=NOTES().filter(n=>ids.includes(n.id)).map(n=>[n,!!n.deleted,n.updatedAt]);changed.forEach(([n])=>{n.deleted=true;n.updatedAt=Date.now();n.dirty=true});const saved=await persistFolderState();if(!saved){changed.forEach(([n,del,at])=>{n.deleted=del;n.updatedAt=at});toast(L('노트를 저장하지 못했습니다.','Could not save notes.'));return}if(!ui.vault)syncSoon();folderHub.select.clear();histPop();setFolderHubPage('hub');renderFolderHub();render();toast(L('선택한 노트를 휴지통으로 옮겼습니다.','Selected notes moved to trash.'))}
 function openFolderTrash(){if($('#folderOverlay').classList.contains('show')){closeFolderMore();if(folderHub.page!=='trash')histPush();}folderHub.trashTab='notes';setFolderHubPage('trash');renderFolderTrash()}
@@ -6705,7 +6788,7 @@ async function restoreVaultSnapshot(v){
    — '열어 주세요' 안내만 하고 끝내지 않는다. 취소(뒤로가기)하면 첫 화면으로 돌아간다. */
 function openVaultGateAfterRestore(){
   ['#bkOverlay','#setOverlay'].forEach(sel=>{const el=$(sel);if(el&&el.classList.contains('show'))ovCloseUi(el);});
-  setTimeout(()=>{try{VLT.open();}catch(_){}},60);
+  setTimeout(()=>{try{openPrivateVault('note');}catch(_){}},60);
 }
 /* ── v6 자동 백업(스냅샷): 저장/닫기/백그라운드 전환 시 이전 상태를 이 기기에 자동 보관 ── */
 let autoSnapTimer=null;
@@ -7116,14 +7199,14 @@ async function addUnifiedFolder(){
  if(await vaultFolderMutation(d=>{d.folders.push({id,parent,name:name.slice(0,100)});VLT.folders.push({id,name:name.slice(0,100),color:0,createdAt:Date.now(),_synced:false,deleted:false})}))docPaint();
 }
 async function newVaultNote(){if(!ui.vault||!VLT.key)return;const key=VLT.key,ref=vaultPage==='folder'?currentVaultFolder():null;if(ref&&!await ensureVaultFolderPair(ref))return;if(!ui.vault||VLT.key!==key)return;const n=newNote('note',ref?ref.noteId:'');openEditor(n.id)}
-async function unifiedFolderMenu(ref){
- const choice=await dlg(docText('이 폴더의 이름을 변경하거나 삭제합니다.','Rename or delete this folder?'),{okText:docText('이름 변경','Rename'),noText:docText('삭제','Delete')});if(choice===undefined||!ui.vault||!VLT.key)return;
+async function unifiedFolderMenu(ref,providedChoice){
+ const choice=providedChoice===undefined?await dlg(docText('이 폴더의 이름을 변경하거나 삭제합니다.','Rename or delete this folder?'),{okText:docText('이름 변경','Rename'),noText:docText('삭제','Delete')}):providedChoice;if(choice===undefined||!ui.vault||!VLT.key)return;
  if(choice){const n=await dlg(docText('새 폴더 이름','New folder name'),{input:true,def:ref.name});if(!n||!ui.vault||!VLT.key)return;const ok=await vaultFolderMutation(d=>{const df=d.folders.find(x=>x.id===ref.docId),nf=VLT.folders.find(x=>x.id===ref.noteId);if(df)df.name=n.slice(0,100);if(nf)nf.name=n.slice(0,100)});if(ok){ref.name=n.slice(0,100);docPaint()}return}
  if(!await dlg(docText('이 폴더와 하위 폴더의 사진·파일을 삭제할까요? 안의 노트는 삭제하지 않고 Vault 첫 화면으로 옮깁니다. 이전 백업에는 남을 수 있습니다.','Delete this folder and its photos? Notes will be moved to the Vault home. Older backups may still contain them.'),{danger:true,okText:docText('삭제','Delete')}))return;
  const ok=await vaultFolderMutation(d=>{const ids=new Set(ref.docId?[ref.docId]:[]),links=vaultLinks(),notes=new Set(ref.noteId?[ref.noteId]:[]);let changed=true;while(changed){changed=false;for(const f of d.folders)if(ids.has(f.parent)&&!ids.has(f.id)){ids.add(f.id);changed=true}}for(const id of ids){const nid=links[id]||id;if(VLT.folders.some(x=>x.id===nid))notes.add(nid)}for(const n of VLT.notes)if(notes.has(n.folder)){n.folder='';n.updatedAt=Date.now();n.dirty=true}VLT.folders=VLT.folders.filter(f=>!notes.has(f.id));d.files=d.files.filter(f=>!ids.has(f.folder));d.folders=d.folders.filter(f=>!ids.has(f.id));if(d.folderLinks&&typeof d.folderLinks==='object')for(const id of ids)delete d.folderLinks[id]});if(ok)docPaint();
 }
 function vaultFolderRow(ref,data){
- const row=document.createElement('div');row.className='doc-row doc-folder-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('폴더 열기: ','Open folder: ')+ref.name);const icon=document.createElement('span');icon.className='doc-folder-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 48 40" width="42" height="36" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h12l4 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#ffcc56" stroke="#ce9321" stroke-width="2"/></svg>';const meta=document.createElement('span');meta.className='doc-meta';const name=document.createElement('strong');name.textContent=ref.name;const sub=document.createElement('small');const notes=ref.noteId?VLT.notes.filter(n=>!n.deleted&&n.folder===ref.noteId).length:0,files=ref.docId?data.files.filter(x=>x.folder===ref.docId).length:0;sub.textContent=docText('노트 '+notes+'개',notes+' notes')+(ref.noteId?folderRecentLabel(ref.noteId):docText(' · 수정일 없음',' · No modified date'));open.setAttribute('title',docText('파일 '+files+'개',files+' files'));meta.append(name,sub);open.append(icon,meta);open.onclick=()=>{vaultPath.push(ref);vaultPage='folder';docFolder=ref.docId||'';docPaint()};const more=docButton('⋮',()=>unifiedFolderMenu(ref));more.className='doc-more';more.setAttribute('aria-label',docText('폴더 옵션: ','Folder options: ')+ref.name);row.append(open,more);return row;
+ const row=document.createElement('div');row.className='doc-row doc-folder-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('폴더 열기: ','Open folder: ')+ref.name);const icon=document.createElement('span');icon.className='doc-folder-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 48 40" width="42" height="36" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h12l4 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#ffcc56" stroke="#ce9321" stroke-width="2"/></svg>';const meta=document.createElement('span');meta.className='doc-meta';const name=document.createElement('strong');name.textContent=ref.name;const sub=document.createElement('small');const notes=ref.noteId?VLT.notes.filter(n=>!n.deleted&&n.folder===ref.noteId).length:0,files=ref.docId?data.files.filter(x=>x.folder===ref.docId).length:0;sub.textContent=docText('노트 '+notes+'개',notes+' notes')+(ref.noteId?folderRecentLabel(ref.noteId):docText(' · 수정일 없음',' · No modified date'));open.setAttribute('title',docText('파일 '+files+'개',files+' files'));meta.append(name,sub);open.append(icon,meta);open.onclick=()=>{if(open._longPressConsumed){open._longPressConsumed=false;return}vaultPath.push(ref);vaultPage='folder';docFolder=ref.docId||'';docPaint()};open.addEventListener('contextmenu',e=>e.preventDefault());bindLongPress(open,()=>showFolderActions('vault',ref));const more=docButton('⋮',()=>showFolderActions('vault',ref));more.className='doc-more';more.setAttribute('aria-label',docText('폴더 옵션: ','Folder options: ')+ref.name);row.append(open,more);return row;
 }
 function vaultNoteText(n){const t=document.createElement('template');t.innerHTML=String(n.content||'');return t.content.textContent||''}
 /* Memory-only Vault note thumbnails: never persist derived image copies or load remote URLs. */
@@ -7147,7 +7230,7 @@ function vaultNoteRow(n){const row=document.createElement('div');row.className='
 function vaultFileRow(f){const row=document.createElement('div');row.className='doc-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('파일 열기: ','Open file: ')+f.name);const thumb=document.createElement('span');thumb.className='doc-thumb';thumb.textContent=f.mime==='application/pdf'?'PDF':'🖼';const meta=document.createElement('span');meta.className='doc-meta';const name=document.createElement('strong');name.textContent=f.name;const sub=document.createElement('small');sub.textContent=docPrettySize(f.size)+(f.mime==='application/pdf'?' · PDF':'');meta.append(name,sub);open.append(thumb,meta);open.onclick=()=>docView(f);const more=docButton('⋮',()=>docMenu(f,false));more.className='doc-more';more.setAttribute('aria-label',docText('파일 옵션: ','File options: ')+f.name);row.append(open,more);if(f.mime!=='application/pdf')docObserveThumbnail(thumb,f);return row}
 function docPaint(){
  docRevoke();const el=$('#docOverlay');if(!el||!ui.vault||!VLT.key){docClear();return}el.textContent='';const panel=document.createElement('div');panel.className='doc-shell';el.append(panel);
- const data=docData(),ref=currentVaultFolder(),header=document.createElement('header');header.className='doc-header';const back=docButton('←',docBack);back.className='doc-back';back.setAttribute('aria-label',docText('뒤로','Back'));const title=document.createElement('h2');title.id='docOverlayTitle';title.textContent=vaultPage==='folder'&&ref?ref.name:vaultPage==='folders'?'Vault Folder':'Private Vault';header.append(back,title);const manage=docButton('⋮',()=>{privateVaultFlow=false;docClear();histPop()});manage.className='doc-manage';manage.setAttribute('aria-label',docText('Vault 노트 관리','Manage Vault notes'));header.append(manage);const toggle=docButton(vaultPage==='root'?'Vault Folder':'Vault Note',()=>{vaultPath=[];docFolder='';vaultPage=vaultPage==='root'?'folders':'root';docPaint()});toggle.className='doc-notes';header.append(toggle);panel.append(header);
+ const data=docData(),ref=currentVaultFolder(),header=document.createElement('header');header.className='doc-header';const back=docButton('←',docBack);back.className='doc-back';back.setAttribute('aria-label',docText('뒤로','Back'));const title=document.createElement('h2');title.id='docOverlayTitle';title.textContent=vaultPage==='folder'&&ref?ref.name:vaultPage==='folders'?'Vault Folder':'Private Vault';header.append(back,title);const manage=docButton('⋮',showVaultTools);manage.className='doc-manage';manage.setAttribute('aria-label',docText('Vault 도구','Vault tools'));header.append(manage);const toggle=docButton(vaultPage==='root'?'Vault Folder':'Vault Note',()=>{vaultPath=[];docFolder='';vaultPage=vaultPage==='root'?'folders':'root';docPaint()});toggle.className='doc-notes';header.append(toggle);panel.append(header);
  const lockRow=document.createElement('div');lockRow.className='doc-lock-settings';const label=document.createElement('label');label.textContent=docText('사용 없으면 자동 잠금','Auto-lock after inactivity');const select=document.createElement('select');select.id='docAutoLock';select.setAttribute('aria-label',docText('Vault 자동 잠금 시간','Vault auto-lock time'));['1','5','10','15'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v+docText('분',' min');select.append(o)});select.value=VLT.autoLockValue();select.onchange=async()=>{select.disabled=true;await VLT.setAutoLock(select.value);if(select.isConnected&&VLT.key){select.value=VLT.autoLockValue();select.disabled=false}};label.append(select);const lock=docButton(docText('지금 잠그기','Lock now'),()=>{privateVaultIntent=false;privateVaultFlow=false;docClear();histPop();VLT.leave()});lockRow.append(label,lock);panel.append(lockRow);
  const toolbar=document.createElement('div');toolbar.className='doc-toolbar';const order=document.createElement('span');order.textContent=docText('이름','Name');toolbar.append(order);if(vaultPage!=='folders'){const btn=docButton(docText('＋ 새 노트','＋ New note'),newVaultNote);btn.className='doc-note-add';toolbar.append(btn)}if(vaultPage!=='root'){const btn=docButton(docText('＋ 새 폴더','＋ New folder'),addUnifiedFolder);btn.className='doc-folder-add';toolbar.append(btn)}panel.append(toolbar);
  const list=document.createElement('div');list.className='doc-list';panel.append(list);let count=0;
@@ -7415,6 +7498,7 @@ const VLT={
     }
     if(this.pendingTransfer){
       const job=this.pendingTransfer;
+      if(job.stage==='folder'){this.pendingTransfer=null;this.armAutoLock();const g=$('#vGate');if(OVS.includes(g))ovCloseUi(g);else g.classList.remove('show');afterVaultHistory(()=>moveNormalFolderToVault(job.folderId));return;}
       if(job.stage==='pick'){   /* (v7.5.6 요청3) 잠금해제 후 Vault 내용(단계 화면)을 먼저 보여주고 이동 지점 선택 */
         this.pendingTransfer=null;
         const g=$('#vGate');if(OVS.includes(g))ovCloseUi(g);else g.classList.remove('show');
@@ -7568,7 +7652,7 @@ if(location.hostname==='sk-colornote.vercel.app'){try{const b=document.createEle
   b.innerHTML=L('📢 SoonNote가 새 주소로 이사했습니다: <b>soonnote.pages.dev</b><br>설정 → 📤 백업 파일 내보내기 → 새 주소에서 📥 가져오기. 이 주소는 곧 닫힙니다.','📢 SoonNote moved to a new address: <b>soonnote.pages.dev</b><br>Settings → 📤 Share backup file → 📥 Import at the new address. This address will close soon.')+' <a href="'+HOME_URL+'" style="color:#1565C0;font-weight:700">'+L('새 주소 열기','Open new address')+'</a>';
   document.body.appendChild(b);}catch(_){}}
 /* (v8.5) 설정 적용으로 화면을 다시 불러온 직후: 방금 복구한 Vault 의 비밀번호 창을 바로 띄운다 */
-setTimeout(()=>{try{if(SSTORE.getItem('sk.openVaultAfterReload')==='1'){SSTORE.removeItem('sk.openVaultAfterReload');VLT.open();}}catch(_){}},400);
+setTimeout(()=>{try{if(SSTORE.getItem('sk.openVaultAfterReload')==='1'){SSTORE.removeItem('sk.openVaultAfterReload');openPrivateVault('note');}}catch(_){}},400);
 /* (v8.5) GitHub Pages 로 새로 열었을 때의 안내 — 브라우저 저장소는 오리진 단위라 이전 주소의 데이터가 자동으로 옮겨지지 않는다.
    직접 만든 노트·폴더가 하나도 없고 Vault·백업·동기화 설정도 없을 때(첫 실행) 한 번만 보여 준다. */
 setTimeout(()=>{try{
