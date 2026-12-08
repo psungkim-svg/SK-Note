@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ═══════════════════════════════════════════════════════════════
-  SoonNote  —  V8.6.4.11-beta
+  SoonNote  —  V8.6.4.12-beta
   (V6.0 → ... → V6.6 → V6.7 → V6.7.1)
 
 
@@ -326,7 +326,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-coEX7/+c7dYsQHwCLeYK04MyhtENTdO1qiVGvI4cwTA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-b6WjKbJtbQ9AfosAL7rRJgLo3Zax+iU7Qz+l/j2FWDY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1562,6 +1562,19 @@ html[data-theme="dark"] .doc-lock-settings button{background:#436b56;color:#f2ff
 #folderOverlay.public-folder-list #fhSearchRow input::-webkit-search-cancel-button{display:none}
 #folderOverlay.public-folder-list #fhSearchRow #fhSearchClose{flex:none;font-size:.8em}
 #folderOverlay.public-folder-list #fhSearchRow input:placeholder-shown + #fhSearchClose{display:none}
+
+/* Home grid only: keep width but fit title and three preview lines. */
+#grid:not(.list):not(.titles) .note{aspect-ratio:auto;height:calc(1em * var(--cardfs,1) + 46.8pt * var(--cardfs,1) + .85em + 2px);box-sizing:border-box}
+#grid:not(.list):not(.titles) .note .body{-webkit-line-clamp:3}
+#grid:not(.list):not(.titles) .note .body.check-preview{flex:none;max-height:2.6em;-webkit-line-clamp:2}
+/* Encrypted image set: native browser pinch zoom and vertical scrolling. */
+.photo-set-view{overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom}
+.photo-set-view .doc-view-header{gap:.35em}
+.photo-set-view .doc-view-header h3{flex:1;min-width:0;margin:.4em 0}
+.photo-set-add{flex:none;background:#e8f4ed;color:#305e48;border:1px solid #c7dfd0;border-radius:.5em;padding:.55em .7em;font:inherit;font-size:.68em;font-weight:700;white-space:nowrap;cursor:pointer}
+.photo-set-hint{color:var(--sub);font-size:.65em;margin:.4em 0 .7em}
+.photo-set-stack img{display:block;max-width:100%;height:auto;width:auto;margin:.5em auto 1em;touch-action:pan-x pan-y pinch-zoom}
+html[data-theme="dark"] .photo-set-add{background:#263e34;color:#e1f1e7;border-color:#406555}
 </style>
 </head>
 <body>
@@ -2034,7 +2047,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.6.4.11-beta';
+const APP_VER='8.6.4.12-beta';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -3586,7 +3599,7 @@ function render(){
     if(n.type==='check'){
       const done=(n.items||[]).filter(i=>i.done).length,tot=(n.items||[]).length;
       const prev=(n.items||[]).slice(0,4).map(i=>`${i.done?'☑':'☐'} ${hl(esc(i.text))}`).join('<br>');
-      body=`<div class="body">${prev}</div><div class="prog">☑ ${done}/${tot}</div>`;
+      body=`<div class="body check-preview">${prev}</div><div class="prog">☑ ${done}/${tot}</div>`;
     }else{
       const full=plain(n.content);const q=(ui.search||'').trim();
       let snip=full.slice(0,160);
@@ -7228,7 +7241,7 @@ function vaultNoteThumb(n){
 }
 
 function vaultNoteRow(n){const row=document.createElement('div');row.className='doc-row doc-note-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('노트 열기: ','Open note: ')+(n.title||docText('제목 없음','Untitled')));const icon=vaultNoteThumb(n);const meta=document.createElement('span');meta.className='doc-meta';const title=document.createElement('strong');title.textContent=n.title||docText('제목 없음','Untitled');const sub=document.createElement('small');sub.textContent=n.type==='check'?docText('체크리스트','Checklist'):vaultNoteText(n).replace(/\s+/g,' ').slice(0,70);meta.append(title,sub);open.append(icon,meta);open.onclick=()=>openEditor(n.id);row.append(open);return row}
-function vaultFileRow(f){const row=document.createElement('div');row.className='doc-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('파일 열기: ','Open file: ')+f.name);const thumb=document.createElement('span');thumb.className='doc-thumb';thumb.textContent=f.mime==='application/pdf'?'PDF':'🖼';const meta=document.createElement('span');meta.className='doc-meta';const name=document.createElement('strong');name.textContent=f.name;const sub=document.createElement('small');sub.textContent=docPrettySize(f.size)+(f.mime==='application/pdf'?' · PDF':'');meta.append(name,sub);open.append(thumb,meta);open.onclick=()=>docView(f);const more=docButton('⋮',()=>docMenu(f,false));more.className='doc-more';more.setAttribute('aria-label',docText('파일 옵션: ','File options: ')+f.name);row.append(open,more);if(f.mime!=='application/pdf')docObserveThumbnail(thumb,f);return row}
+function vaultFileRow(f){const row=document.createElement('div');row.className='doc-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('파일 열기: ','Open file: ')+f.name);const thumb=document.createElement('span');thumb.className='doc-thumb';thumb.textContent=f.mime==='application/pdf'?'PDF':'🖼';const meta=document.createElement('span');meta.className='doc-meta';const name=document.createElement('strong');name.textContent=f.name;const sub=document.createElement('small');const count=docPhotoMembers(f).length;sub.textContent=count>1?docText('사진 '+count+'장',count+' photos'):docPrettySize(f.size)+(f.mime==='application/pdf'?' · PDF':'');meta.append(name,sub);open.append(thumb,meta);open.onclick=()=>docView(f);const more=docButton('⋮',()=>docMenu(f,false));more.className='doc-more';more.setAttribute('aria-label',docText('파일 옵션: ','File options: ')+f.name);row.append(open,more);if(f.mime!=='application/pdf')docObserveThumbnail(thumb,f);return row}
 function docPaint(){
  docRevoke();const el=$('#docOverlay');if(!el||!ui.vault||!VLT.key){docClear();return}el.textContent='';const panel=document.createElement('div');panel.className='doc-shell';el.append(panel);
  const data=docData(),ref=currentVaultFolder(),header=document.createElement('header');header.className='doc-header';const back=docButton('←',docBack);back.className='doc-back';back.setAttribute('aria-label',docText('뒤로','Back'));const title=document.createElement('h2');title.id='docOverlayTitle';title.textContent=vaultPage==='folder'&&ref?ref.name:vaultPage==='folders'?'Vault Folder':'Private Vault';header.append(back,title);const manage=docButton('⋮',showVaultTools);manage.className='doc-manage';manage.setAttribute('aria-label',docText('Vault 도구','Vault tools'));header.append(manage);const toggle=docButton(vaultPage==='root'?'Vault Folder':'Vault Note',()=>{vaultPath=[];docFolder='';vaultPage=vaultPage==='root'?'folders':'root';docPaint()});toggle.className='doc-notes';header.append(toggle);panel.append(header);
@@ -7238,11 +7251,15 @@ function docPaint(){
  if(vaultPage==='folders'){for(const f of vaultFolders('')){list.append(vaultFolderRow(f,data));count++}}
  else {if(vaultPage==='folder'&&ref&&ref.docId){for(const f of vaultFolders(ref.docId)){list.append(vaultFolderRow(f,data));count++}}
  const validFolders=new Set(VLT.folders.filter(f=>!f.deleted).map(f=>f.id));const notes=VLT.notes.filter(n=>!n.deleted&&(vaultPage==='root'?(!n.folder||!validFolders.has(n.folder)):(ref&&ref.noteId&&n.folder===ref.noteId))).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));for(const n of notes){list.append(vaultNoteRow(n));count++}
- const folder=vaultPage==='root'?'':(ref&&ref.docId)||null;const files=folder===null?[]:data.files.filter(f=>(f.folder||'')===folder).sort((a,b)=>String(a.name).localeCompare(String(b.name)));for(const f of files){list.append(vaultFileRow(f));count++}}
+ const folder=vaultPage==='root'?'':(ref&&ref.docId)||null;const files=folder===null?[]:data.files.filter(f=>(f.folder||'')===folder).sort((a,b)=>String(a.name).localeCompare(String(b.name)));for(const f of docVisibleFiles(files)){list.append(vaultFileRow(f));count++}}
  if(!count){const empty=document.createElement('div');empty.className='doc-empty';empty.textContent=vaultPage==='folders'?docText('폴더가 없습니다. ＋ 새 폴더를 눌러 만드세요.','No folders yet. Tap New folder.'):docText('아직 노트나 사진이 없습니다.','No notes or photos yet.');list.append(empty)}
  if(vaultPage!=='folders'){
   const actions=document.createElement('div');actions.className='doc-actions';panel.append(actions);
-  function picker(mode){const input=document.createElement('input');input.type='file';input.accept=mode==='import'?'image/*,application/pdf':'image/*';if(mode!=='import')input.setAttribute('capture','environment');else input.multiple=true;input.style.display='none';panel.append(input);input.onchange=async()=>{ui.pickingPhoto=0;const files=Array.from(input.files||[]),key=VLT.key,wasPage=vaultPage,wasRef=currentVaultFolder(),valid=panel.isConnected;input.remove();if(!valid||!files.length)return;if(wasPage==='folder'&&wasRef&&!await ensureVaultFolderPair(wasRef))return;const folder=docFolder;for(const f of files){if(!ui.vault||!key||VLT.key!==key||vaultPage!==wasPage||currentVaultFolder()!==wasRef||docFolder!==folder||!$('#docOverlay').classList.contains('show')||docPreview)break;if(mode==='scan')await docScanStart(f);else await docAdd(f)}};input.oncancel=()=>{ui.pickingPhoto=0;input.remove()};ui.pickingPhoto=Date.now()+180000;input.click()}
+  function picker(mode){const input=document.createElement('input');input.type='file';input.accept=mode==='import'?'image/*,application/pdf':'image/*';if(mode!=='import')input.setAttribute('capture','environment');else input.multiple=true;input.style.display='none';panel.append(input);input.onchange=async()=>{ui.pickingPhoto=0;const files=Array.from(input.files||[]),key=VLT.key,wasPage=vaultPage,wasRef=currentVaultFolder(),valid=panel.isConnected;input.remove();if(!valid||!files.length)return;if(wasPage==='folder'&&wasRef&&!await ensureVaultFolderPair(wasRef))return;const folder=docFolder;
+   if(mode==='import'&&files.length>1){const kinds=await Promise.all(files.map(async f=>docMime(new Uint8Array(await f.slice(0,32).arrayBuffer()))));if(!ui.vault||!key||VLT.key!==key||vaultPage!==wasPage||currentVaultFolder()!==wasRef||docFolder!==folder||!$('#docOverlay').classList.contains('show')||docPreview)return;
+    if(kinds.some(m=>!m)){toast(docText('지원하지 않는 파일이 있어 가져오기를 취소했습니다.','Import canceled because a file is unsupported.'));return}
+    if(kinds.every(m=>m.startsWith('image/'))){const id=await docAddPhotoSet(files,'',()=>!docPreview&&vaultPage===wasPage&&currentVaultFolder()===wasRef&&docFolder===folder);if(id&&ui.vault&&VLT.key===key&&!docPreview)docPaint();return}}
+   for(const f of files){if(!ui.vault||!key||VLT.key!==key||vaultPage!==wasPage||currentVaultFolder()!==wasRef||docFolder!==folder||!$('#docOverlay').classList.contains('show')||docPreview)break;if(mode==='scan')await docScanStart(f);else await docAdd(f)}};input.oncancel=()=>{ui.pickingPhoto=0;input.remove()};ui.pickingPhoto=Date.now()+180000;input.click()}
   actions.append(docButton(docText('📷 촬영','📷 Camera'),()=>picker('camera')),docButton(docText('✂ 스캔','✂ Scan'),()=>picker('scan')),docButton(docText('＋ 가져오기','＋ Import'),()=>picker('import')));
  }
  const tabs=document.createElement('nav');tabs.className='doc-tabs';tabs.setAttribute('aria-label','Main navigation');threeTabs(tabs,'vault');panel.append(tabs);
@@ -7275,13 +7292,81 @@ async function docScanStart(file){
  }catch(_){if(url)URL.revokeObjectURL(url);toast(docText('사진을 열지 못했습니다. 기기에서 지원하는 형식을 확인하세요.','Could not open image. Check image format support.'))}
 }
 
+/* Photo sets reuse the existing encrypted file records and their backup references.
+   A child only stores the id of the first image in encrypted Vault metadata. */
+function docPhotoMembers(anchor){
+ const d=docData();if(!anchor||!String(anchor.mime||'').startsWith('image/'))return anchor?[anchor]:[];
+ return [anchor,...d.files.filter(x=>x.id!==anchor.id&&x.photoGroup===anchor.id&&(x.folder||'')===(anchor.folder||'')&&String(x.mime||'').startsWith('image/'))];
+}
+function docVisibleFiles(files){
+ const ids=new Set(files.filter(x=>String(x.mime||'').startsWith('image/')&&!x.photoGroup).map(x=>x.id));
+ return files.filter(x=>!x.photoGroup||!ids.has(x.photoGroup));
+}
+async function docAddPhotoSet(files,anchorId='',guard=null){
+ if(docBusy||!ui.vault||!VLT.key||!files.length)return false;
+ docBusy=true;const vaultKey=VLT.key,folder=docFolder,ids=[];let before='',submitted=false,committed=false;
+ const valid=()=>ui.vault&&VLT.key===vaultKey&&$('#docOverlay').classList.contains('show')&&(!guard||guard());
+ try{
+  const types=[];for(const f of files){if(!f.size)throw Error('empty file');let mime=docMime(new Uint8Array(await f.slice(0,32).arrayBuffer()));if(!mime.startsWith('image/'))throw Error('not a supported image');types.push(mime)}
+  if(!valid())throw Error('view closed');
+  let d=docData(),anchor=anchorId?d.files.find(x=>x.id===anchorId&&!x.photoGroup&&String(x.mime||'').startsWith('image/')&&(x.folder||'')===(folder||'')):null;
+  if(anchorId&&!anchor)throw Error('photo no longer exists');
+  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(_){}
+  before=JSON.stringify(d);const keyString=d.key||docEncode(crypto.getRandomValues(new Uint8Array(32))),key=await docKey(keyString),records=[];let groupId=anchorId;
+  for(let i=0;i<files.length;i++){
+   const f=files[i],parts=[];for(let at=0;at<f.size;at+=DOC_CHUNK){if(!valid())throw Error('view closed');const bytes=await f.slice(at,at+DOC_CHUNK).arrayBuffer(),id=docID();await docPut(id,await docSeal(key,id,bytes));ids.push(id);parts.push(id)}
+   if(!valid())throw Error('view closed');const rec={id:docID(),folder,name:String(f.name||'photo').slice(0,200),size:f.size,mime:types[i],parts};
+   if(!groupId)groupId=rec.id;else rec.photoGroup=groupId;records.push(rec);
+  }
+  if(!valid())throw Error('view closed');d.key=keyString;d.files.push(...records);submitted=true;
+  if(!await VLT.persist())throw Error('save failed');committed=true;
+  toast(docText('사진을 암호화해 한 항목으로 저장했습니다.','Photos saved encrypted as one item.'));return groupId;
+ }catch(e){
+  if(!committed&&before&&VLT.key===vaultKey)VLT.documents=JSON.parse(before);
+  // Never remove chunks after a metadata write was attempted: the write result may be uncertain.
+  if(!submitted)for(const id of ids)try{await docRemove(id)}catch(_){}
+  toast(docText('사진을 저장하지 못했습니다. 기존 사진은 유지됩니다.','Could not save the photos; existing photos are retained.'));return false;
+ }finally{docBusy=false}
+}
+async function docReadImage(f,key,epoch,vaultKey){
+ const pieces=[];for(const id of f.parts){if(VLT.key!==vaultKey||!ui.vault||epoch!==docEpoch)return null;pieces.push(await docUnseal(key,id,await docGet(id)))}
+ if(VLT.key!==vaultKey||!ui.vault||epoch!==docEpoch)return null;const blob=new Blob(pieces,{type:f.mime});if(blob.size!==f.size)throw Error('size mismatch');return blob;
+}
+async function docViewPhotos(f){
+ const vaultKey=VLT.key,members=docPhotoMembers(f);let epoch=docEpoch;
+ try{
+  const key=await docKey(docData().key),first=await docReadImage(f,key,epoch,vaultKey);
+  if(!first||VLT.key!==vaultKey||epoch!==docEpoch||!$('#docOverlay').classList.contains('show'))return;
+  docRevoke();epoch=docEpoch;docPreview=true;const el=$('#docOverlay');el.textContent='';
+  const panel=document.createElement('div');panel.className='doc-view photo-set-view';const head=document.createElement('div');head.className='doc-view-header';
+  const back=docButton('←',docBack);back.className='doc-back';back.setAttribute('aria-label',docText('뒤로','Back'));
+  const title=document.createElement('h3');title.id='docOverlayTitle';title.textContent=f.name;
+  const add=docButton(docText('＋ 사진 추가','＋ Add photos'),()=>{
+   if(!ui.vault||VLT.key!==vaultKey||!panel.isConnected||docBusy)return;
+   const input=document.createElement('input');input.type='file';input.accept='image/*';input.multiple=true;input.style.display='none';panel.append(input);
+   input.oncancel=()=>{ui.pickingPhoto=0;input.remove()};input.onchange=async()=>{ui.pickingPhoto=0;const files=Array.from(input.files||[]);input.remove();if(!files.length||!panel.isConnected||!ui.vault||VLT.key!==vaultKey)return;
+    add.disabled=true;const id=await docAddPhotoSet(files,f.id,()=>panel.isConnected&&docPreview);add.disabled=false;
+    if(id&&ui.vault&&VLT.key===vaultKey&&panel.isConnected&&docPreview){const latest=docData().files.find(x=>x.id===id);if(latest)await docViewPhotos(latest)}
+   };ui.pickingPhoto=Date.now()+180000;input.click();
+  });add.className='photo-set-add';head.append(back,title,add);panel.append(head);
+  const hint=document.createElement('p');hint.className='photo-set-hint';hint.textContent=docText('위아래로 보기 · 손가락으로 확대','Scroll vertically · pinch to zoom');panel.append(hint);
+  const stack=document.createElement('div');stack.className='photo-set-stack';panel.append(stack);el.append(panel);
+  async function put(blob,file){if(!blob||!panel.isConnected||epoch!==docEpoch||VLT.key!==vaultKey)return;const url=URL.createObjectURL(blob);docURLs.push(url);const img=document.createElement('img');img.alt=file.name;img.src=url;stack.append(img)}
+  await put(first,f);
+  for(const file of members.slice(1)){
+   if(!panel.isConnected||VLT.key!==vaultKey||epoch!==docEpoch)break;
+   try{await put(await docReadImage(file,key,epoch,vaultKey),file)}catch(_){if(panel.isConnected&&epoch===docEpoch){const warn=document.createElement('p');warn.textContent=docText('사진을 열지 못했습니다: ','Could not open photo: ')+file.name;stack.append(warn)}}
+  }
+ }catch(_){if(ui.vault&&VLT.key===vaultKey)toast(docText('파일을 열지 못했습니다. 백업에서 복구하세요.','Could not open file. Restore from backup.'))}
+}
+
 async function docChange(fn){if(docBusy||!ui.vault||!VLT.key)return false;docBusy=true;const key=VLT.key;const before=JSON.stringify(docData());try{fn(docData());const saved=await VLT.persist();if(!saved){if(VLT.key===key)VLT.documents=JSON.parse(before);toast(docText('저장 공간 부족 등으로 저장하지 못했습니다. 기존 데이터는 유지했습니다.','Could not save; prior data was retained.'));return false}try{if(ui.vault&&VLT.key===key&&$('#docOverlay').classList.contains('show'))docPaint()}catch(_){}return true}catch(e){if(VLT.key===key)VLT.documents=JSON.parse(before);toast(docText('저장하지 못했습니다.','Could not save.'));return false}finally{docBusy=false}}
 async function docMenu(item,isFolder){
  const action=await dlg(docText('이름 변경 또는 삭제를 선택하세요.','Rename or delete?'),{okText:docText('이름 변경','Rename'),noText:docText('삭제','Delete')});
  if(action===undefined||!ui.vault||!VLT.key)return;
  if(action){const name=await dlg(docText('새 이름','New name'),{input:true,def:item.name});if(name&&ui.vault&&VLT.key)await docChange(d=>{const x=(isFolder?d.folders:d.files).find(y=>y.id===item.id);if(x)x.name=name.slice(0,100)});return}
- if(!await dlg(docText(isFolder?'폴더와 그 안의 파일·하위 폴더를 삭제할까요? 이전 기기 백업에는 남아 있을 수 있습니다.':'이 파일을 삭제할까요? 이전 기기 백업에는 남아 있을 수 있습니다.','Permanently delete?'),{danger:true,okText:docText('삭제','Delete')}))return;
- await docChange(d=>{if(isFolder){const ids=new Set([item.id]);let changed=true;while(changed){changed=false;for(const f of d.folders)if(ids.has(f.parent)&&!ids.has(f.id)){ids.add(f.id);changed=true}}d.folders=d.folders.filter(f=>!ids.has(f.id));d.files=d.files.filter(f=>!ids.has(f.folder))}else d.files=d.files.filter(f=>f.id!==item.id)});
+ if(!await dlg(docText(isFolder?'폴더와 그 안의 파일·하위 폴더를 삭제할까요? 이전 기기 백업에는 남아 있을 수 있습니다.':docPhotoMembers(item).length>1?'이 사진 묶음의 사진을 모두 삭제할까요? 이전 기기 백업에는 남아 있을 수 있습니다.':'이 파일을 삭제할까요? 이전 기기 백업에는 남아 있을 수 있습니다.','Permanently delete this item and all grouped photos?'),{danger:true,okText:docText('삭제','Delete')}))return;
+ await docChange(d=>{if(isFolder){const ids=new Set([item.id]);let changed=true;while(changed){changed=false;for(const f of d.folders)if(ids.has(f.parent)&&!ids.has(f.id)){ids.add(f.id);changed=true}}d.folders=d.folders.filter(f=>!ids.has(f.id));d.files=d.files.filter(f=>!ids.has(f.folder))}else d.files=d.files.filter(f=>f.id!==item.id&&f.photoGroup!==item.id)});
 }
 function docMime(a){if(a.length>=4&&a[0]===0x25&&a[1]===0x50&&a[2]===0x44&&a[3]===0x46)return'application/pdf';if(a.length>=3&&a[0]===255&&a[1]===216&&a[2]===255)return'image/jpeg';if(a.length>=8&&a[0]===137&&a[1]===80&&a[2]===78&&a[3]===71&&a[4]===13&&a[5]===10&&a[6]===26&&a[7]===10)return'image/png';if(a.length>=12&&String.fromCharCode(...a.slice(0,4))==='RIFF'&&String.fromCharCode(...a.slice(8,12))==='WEBP')return'image/webp';if(a.length>=6&&String.fromCharCode(...a.slice(0,3))==='GIF')return'image/gif';if(a.length>=12&&String.fromCharCode(...a.slice(4,8))==='ftyp'){const brand=String.fromCharCode(...a.slice(8,12));if(['heic','heix','hevc','hevx','mif1','msf1'].includes(brand))return'image/heic';if(['avif','avis'].includes(brand))return'image/avif'}return''}
 async function docAdd(file){
@@ -7297,6 +7382,7 @@ async function docAdd(file){
  }catch(e){if(!committed&&before&&VLT.key===vaultKey)VLT.documents=JSON.parse(before);if(!published)for(const id of ids)try{await docRemove(id)}catch(_){}toast(docText('저장하지 못했습니다. 저장 공간과 파일 형식을 확인하세요. 기존 데이터는 유지됩니다.','Could not save. Check free space and file type. Prior data is retained.'));return false}finally{docBusy=false}
 }
 async function docView(f){
+ if(f&&String(f.mime||'').startsWith('image/'))return docViewPhotos(f);
  const vaultKey=VLT.key,epoch=docEpoch;try{if(!ui.vault||!vaultKey||!$('#docOverlay').classList.contains('show'))return;const key=await docKey(docData().key),pieces=[];for(const id of f.parts){if(VLT.key!==vaultKey||!ui.vault||epoch!==docEpoch)return;pieces.push(await docUnseal(key,id,await docGet(id)))}
  if(VLT.key!==vaultKey||!ui.vault||epoch!==docEpoch||!$('#docOverlay').classList.contains('show'))return;const blob=new Blob(pieces,{type:f.mime});if(blob.size!==f.size)throw Error('size mismatch');
  if(f.mime==='application/pdf'){
