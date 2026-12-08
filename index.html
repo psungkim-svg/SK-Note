@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ═══════════════════════════════════════════════════════════════
-  SoonNote  —  V8.6.4.8-beta
+  SoonNote  —  V8.6.4.10-beta
   (V6.0 → ... → V6.6 → V6.7 → V6.7.1)
 
 
@@ -326,7 +326,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-/xvQAi7E39QYYN9mm2V3dRaAqu82QWSj9Y2PUvPoXEY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-g+rmhMzOgeeTgT8ofMocvG8W2pT6XsqcWv6zBBta7kQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1326,7 +1326,7 @@ html[data-theme="dark"] #vGate .vpass:focus{background:#2a2d32}
 #fhFolderGrid.view-grid-s{grid-template-columns:repeat(var(--folder-hub-cols,4),minmax(0,1fr))}
 #fhFolderGrid.view-grid-l{grid-template-columns:repeat(var(--folder-hub-cols,2),minmax(0,1fr))}
 #folderDetailGrid{grid-template-columns:repeat(var(--folder-note-cols,2),minmax(0,1fr))}
-#fdViewMenu{right:4.15em}.vault-main-more{position:fixed;z-index:105;top:3.05em;right:.55em}
+#fdViewMenu{right:4.15em}
 .vault-unlocked,#vaultUnlockedBar{background:#0000ff;color:#fff;border-bottom:1px solid #0000cc;   /* (v7.9.7) 파란색 */font-size:.86em;font-weight:900;letter-spacing:-.01em;padding:.42em .7em;justify-content:center;text-align:center}   /* (v7.9.3) 중앙 / (v7.11.1) 자간 .04em→-.01em */
 .vault-unlocked{margin:calc(-.45em / .86) calc(-1*var(--fsx,.72em) / .86) .5em;   /* em 값은 띠의 .86em 기준이므로 .86으로 나눠 상단바와 같은 px */border-radius:0;display:flex;align-items:center;font-weight:900}   /* (v7.9.7) 상단 바에 딱 붙고 좌우 끝까지 */.vault-unlocked svg,#vaultUnlockedBar svg{flex:none;margin-right:.45em;background:#dbe7ff;border-radius:50%;padding:.2em;box-sizing:content-box}   /* (v7.11.1) 자물쇠를 아주 연한 파란 원 안에 */.vault-unlocked.hidden,#vaultUnlockedBar.hidden{display:none!important}#vaultUnlockedBar{display:flex;align-items:center}#vaultUnlockedBar b{font-weight:900}
 #folderNav.vault{padding:.07em .32em;padding-bottom:calc(.09em + env(safe-area-inset-bottom))}
@@ -1444,9 +1444,6 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fi svg{fill:#ffc549;stroke:#bf8825}
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fn{font-size:.95em;font-weight:700;width:100%;text-align:left}
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fc{font-size:.75em;text-align:left;color:var(--sub)!important;background:transparent;margin:0!important;min-height:0;justify-content:flex-start}
-.private-vault-entry{display:flex;align-items:center;gap:1em;width:100%;padding:.9em .35em;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);font:inherit;cursor:pointer}
-.private-vault-entry .pv-icon{display:grid;place-items:center;width:3.2em;height:3.2em;border-radius:.7em;background:#e7ebf1;font-size:1.25em}
-.private-vault-entry .pv-name{display:flex;flex-direction:column;gap:.1em;min-width:0}.private-vault-entry strong{font-size:.98em}.private-vault-entry small{font-size:.72em;color:var(--sub)}
 .doc-shell{position:relative;display:flex;flex-direction:column;background:var(--card);color:var(--text);height:100%;width:100%;max-width:760px;box-sizing:border-box;padding:0 1em env(safe-area-inset-bottom)}
 .doc-header{position:relative;display:flex;align-items:center;gap:.7em;padding:.7em 0;background:transparent;min-height:3.1em;box-shadow:none;border:0}.doc-header h2{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.87em}.doc-back,.doc-notes,.doc-more{border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer}.doc-back{font-size:1.6em;padding:.1em .25em}.doc-notes{color:#1363ad;font-size:.68em;font-weight:700;white-space:nowrap}
 .doc-subtitle{font-size:.73em;color:var(--sub);padding:0 .2em .8em}.doc-toolbar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:.55em .2em;font-size:.82em;font-weight:700}.doc-toolbar small{font-size:.8em;font-weight:400;color:var(--sub)}
@@ -1474,8 +1471,6 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 .scan-frame{position:relative;display:table;margin:.5em auto;max-width:100%}.scan-frame img{display:block;max-width:100%;max-height:40vh}.scan-border{position:absolute;border:3px solid #2d8be7;box-shadow:0 0 0 100vmax #0006;clip-path:inset(-3px);pointer-events:none}
 .scan-fields{display:grid;grid-template-columns:1fr 1fr;gap:.5em 1em}.scan-fields label{display:flex;flex-direction:column;font-size:.8em}.scan-fields input{width:100%}.scan-buttons{display:flex;justify-content:flex-end;gap:.5em;margin-top:1em}
 
-/* Vault is a folder row, not a larger card. */
-.private-vault-entry{gap:.65em;padding:.55em .35em;min-height:0}.private-vault-entry .pv-icon{width:3.3em;height:3.3em;border-radius:0;background:transparent;font-size:1em}.private-vault-entry strong{font-size:.85em}.private-vault-entry small{font-size:.72em}
 
 /* Compact folder rows, designed to remain readable and tappable on phones. */
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder{grid-template-columns:2.5em minmax(0,1fr);column-gap:.55em;min-height:0!important;padding:.36em .35em!important;align-items:center;row-gap:0}
@@ -1483,11 +1478,6 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fi svg{width:1.25em;height:1.25em}
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fn{font-size:.83em;line-height:1.2}
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fc{font-size:.68em;line-height:1.3}
-#folderOverlay.public-folder-list .private-vault-entry{padding:.36em .35em;gap:.55em;min-height:0}
-#folderOverlay.public-folder-list .pv-icon{width:2.5em;height:2.5em;flex:none;display:grid;place-items:center}
-#folderOverlay.public-folder-list .pv-icon svg{width:1.75em;height:1.5em}
-#folderOverlay.public-folder-list .pv-name strong{font-size:.83em;line-height:1.2}
-#folderOverlay.public-folder-list .pv-name small{font-size:.68em;line-height:1.3}
 /* Tighter Vault lists without shrinking photo previews to illegible sizes. */
 .doc-row{min-height:3.0em}.doc-open{gap:.6em;padding:.35em .15em}.doc-folder-icon{width:2.2em;height:2.2em;font-size:1em}.doc-folder-icon svg{width:1.9em;height:1.6em}
 .doc-thumb{width:3em;height:3em;font-size:.75em}.doc-meta strong{font-size:.82em}.doc-meta small{font-size:.68em}.doc-more{font-size:1.2em;padding:.35em .35em}
@@ -1497,7 +1487,6 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 
 /* v8.6.4.1: Folder rows retain their natural height; the list, not the items, scrolls. */
 #folderOverlay.public-folder-list #fhFolderGrid > .fh-folder,
-#folderOverlay.public-folder-list #fhFolderGrid > .private-vault-entry,
 #folderOverlay.public-folder-list #fhFolderGrid > .fh-empty{flex:0 0 auto}
 #folderOverlay.public-folder-list #fhFolderGrid > .fh-folder{height:auto;overflow:visible}
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fi svg.full-folder-icon{width:1.45em;height:1.25em;overflow:visible;fill:none;stroke:none}
@@ -1506,10 +1495,6 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 #folderOverlay.public-folder-list #fhFolderGrid > .fh-folder{padding:.18em .35em!important;row-gap:.16em}
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fi{width:1.35em;height:1.35em}
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fi svg.full-folder-icon{width:1.0875em;height:.9375em}
-#folderOverlay.public-folder-list .private-vault-entry{padding:.18em .35em}
-#folderOverlay.public-folder-list .pv-icon{height:1.875em}
-#folderOverlay.public-folder-list .pv-icon svg{width:1.3125em;height:1.125em}
-#folderOverlay.public-folder-list .pv-name{gap:.05em}
 .doc-note-icon{width:2.2em;height:2.2em;display:grid;place-items:center;flex:none;color:#387eb1;background:#e6f2fb;border-radius:.35em}
 .doc-note-icon svg{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .doc-toolbar .doc-note-add,.doc-toolbar .doc-folder-add{font-size:.75em}
@@ -1531,7 +1516,6 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fi{width:1.18em;height:1.18em}
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fn{line-height:1.05;align-self:end}
 #folderOverlay.public-folder-list #fhFolderGrid .fh-folder .fc{line-height:1.12;align-self:start}
-#folderOverlay.public-folder-list .private-vault-entry{padding:.10em .35em}
 #fdViewMenu{position:fixed;top:var(--detail-menu-top,3.2em);left:auto;right:max(8px,env(safe-area-inset-right));width:min(18.5em,calc(100vw - 16px));max-height:calc(100dvh - 4em);box-sizing:border-box;z-index:107}
 #folderNav #fab,#folderNav.vault #fab{bottom:100%;margin-bottom:0;transform:translate(2mm,0) scale(.8)}
 #folderNav #fab:active,#folderNav.vault #fab:active{transform:translate(2mm,0) scale(.72)}
@@ -1541,7 +1525,6 @@ html[data-cols="1"]{--cardfs:1.6} html[data-cols="2"]{--cardfs:1.3} html[data-co
 
 /* My Folders vertical breathing room and stronger dividers for Vault notes. */
 #folderOverlay.public-folder-list #fhFolderGrid > .fh-folder{padding-top:.18em!important;padding-bottom:.18em!important}
-#folderOverlay.public-folder-list .private-vault-entry{padding-top:.18em;padding-bottom:.18em}
 .doc-note-row{border-bottom:2px solid #c9c0b9}
 .doc-note-row:first-child{border-top:2px solid #c9c0b9}
 html[data-theme="dark"] .doc-note-row{border-color:#70665f}
@@ -1554,6 +1537,18 @@ html[data-theme="dark"] .doc-note-row{border-color:#70665f}
 #folderOverlay.vault-move-picker{z-index:52}
 #remindOverlay{z-index:80}
 #btnMainMore,#edKebab,#fhMoreBtn,#fdMoreBtn,.doc-header .doc-manage,.doc-row .doc-more{font-family:Arial,sans-serif!important;font-weight:400!important}
+
+/* Requested: thin A-style trash icons, My Folders search, and mint Vault lock strip. */
+svg.trash-icon{stroke-width:1.15!important}
+#folderOverlay.public-folder-list #fhSearchBtn{display:inline-flex!important;align-items:center;justify-content:center}
+.folder-trash-icon{display:inline-flex;vertical-align:middle;margin-right:.5em}
+.folder-trash-icon svg{width:1.22em;height:1.22em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.doc-lock-settings{background:#e8f4ed;border:1px solid #d2e8dc;border-radius:10px;padding:.75em 1em;color:#456756}
+.doc-lock-settings select{background:#fff;border:1px solid #c7dfd0;color:#355846;border-radius:6px}
+.doc-lock-settings button{background:#d4e9dc;color:#34634b;border-radius:6px;padding:.4em .65em}
+html[data-theme="dark"] .doc-lock-settings{background:#263e34;border-color:#406555;color:#e1f1e7}
+html[data-theme="dark"] .doc-lock-settings select{background:#20362c;border-color:#67947d;color:#f1fff5}
+html[data-theme="dark"] .doc-lock-settings button{background:#436b56;color:#f2fff5}
 </style>
 </head>
 <body>
@@ -1564,7 +1559,7 @@ html[data-theme="dark"] .doc-note-row{border-color:#70665f}
   <span class="cnt" id="selCount" aria-live="polite" aria-atomic="true">0<span data-i18n="sel_count"> selected</span></span>
   <button class="sbtn restore" id="selRestore" style="display:none"><span class="ic">↺</span> <span class="lbl" data-i18n="restore">Restore</span></button>
   <button class="sbtn" id="selMove" style="display:none">➡️ <span class="lbl" data-i18n="move">Move</span></button>   <!-- (v7.5.5 요청2) 이동: 우측 화살표, 눈에 띄게 -->
-  <button class="sbtn" id="selDelete"><svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg> <span class="lbl" data-i18n="delete">Delete</span></button>
+  <button class="sbtn" id="selDelete"><svg class="trash-icon fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V5.1c0-.6.5-1.1 1.1-1.1h3.8c.6 0 1.1.5 1.1 1.1V7M6.4 7.2l.8 11.2c.1 1 .7 1.6 1.6 1.6h6.4c.9 0 1.5-.6 1.6-1.6l.8-11.2M10.2 10.6v5.6M13.8 10.6v5.6"/></svg> <span class="lbl" data-i18n="delete">Delete</span></button>
 </div>
 <div id="selLocationBar" class="hidden" role="status" aria-live="polite" aria-atomic="true">
   <span class="mark" aria-hidden="true">📍</span>
@@ -1584,11 +1579,10 @@ html[data-theme="dark"] .doc-note-row{border-color:#70665f}
 </header>
 <div id="vaultUnlockedBar" class="hidden"><svg viewBox="0 0 24 24" width="1.6em" height="1.6em" aria-hidden="true" style="flex:none;margin-right:.4em"><rect x="3.5" y="10.5" width="14" height="10.5" rx="2.2" fill="#f4b942" stroke="#6b4a12" stroke-width="1.4"/><path d="M14.5 10.5V7.2a4.3 4.3 0 0 1 8.6 0v1.1" fill="none" stroke="#6b4a12" stroke-width="2" stroke-linecap="round"/><circle cx="10.5" cy="15.2" r="1.5" fill="#6b4a12"/><rect x="9.8" y="15.6" width="1.4" height="3" rx=".6" fill="#6b4a12"/></svg><b>Vault Unlocked</b></div>
 <div id="docOverlay" class="overlay" style="z-index:49;align-items:stretch" role="dialog" aria-modal="true" aria-labelledby="docOverlayTitle"><span id="docOverlayTitle" hidden>Important documents</span></div>
-<div id="vaultMainMore" class="fh-more vault-main-more hidden" role="menu"></div>
 
 <!-- (v6.4) 휴지통 화면임을 분명히 알려주는 띠 -->
 <div id="trashBanner" class="hidden">
-  <span class="tbIcon"><svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></span>
+  <span class="tbIcon"><svg class="trash-icon fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V5.1c0-.6.5-1.1 1.1-1.1h3.8c.6 0 1.1.5 1.1 1.1V7M6.4 7.2l.8 11.2c.1 1 .7 1.6 1.6 1.6h6.4c.9 0 1.5-.6 1.6-1.6l.8-11.2M10.2 10.6v5.6M13.8 10.6v5.6"/></svg></span>
   <span class="tbText" id="tbText">Trash</span>
   <button class="tbExit" id="tbExit" aria-label="Close" data-i18n-aria="close">✕</button>
 </div>
@@ -1664,7 +1658,7 @@ html[data-theme="dark"] .doc-note-row{border-color:#70665f}
         <button class="ib" id="imgFloatR" title="Photo right · text wraps left">◨</button>
         <button class="ib" id="imgClear" title="Default (own line, left)">▤</button>
         <button class="ib" id="imgPreview" aria-label="Preview" data-i18n-aria="img_preview_lbl">🔍</button>
-        <button class="ib danger" id="imgDelete" aria-label="Delete photo" data-i18n-aria="img_delete_lbl"><svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>
+        <button class="ib danger" id="imgDelete" aria-label="Delete photo" data-i18n-aria="img_delete_lbl"><svg class="trash-icon fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V5.1c0-.6.5-1.1 1.1-1.1h3.8c.6 0 1.1.5 1.1 1.1V7M6.4 7.2l.8 11.2c.1 1 .7 1.6 1.6 1.6h6.4c.9 0 1.5-.6 1.6-1.6l.8-11.2M10.2 10.6v5.6M13.8 10.6v5.6"/></svg></button>
         <button class="ib" id="imgClose" aria-label="Close" data-i18n-aria="close">✕</button>
       </div>
     </div>
@@ -1891,14 +1885,13 @@ html[data-theme="dark"] .doc-note-row{border-color:#70665f}
           <h3 id="fhTitle">Folders</h3>
           <button class="iconbtn" id="fhSearchBtn" title="Search" aria-label="Search"><svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="5.5"/><path d="m15.1 15.1 4.3 4.3"/></svg></button>
           <button class="iconbtn textico" id="fhAddBtn" title="Add folder" aria-label="Add folder">＋</button>
-          <button class="iconbtn" id="fhTrashBtn" title="Trash" aria-label="Trash"><svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>
           <button class="iconbtn" id="fhSetBtn" data-i18n-title="settings" title="Settings" aria-label="Settings">⚙️</button><button class="iconbtn textico" id="fhMoreBtn" title="More" aria-label="More">⋮</button>
         </div>
         <div class="vault-unlocked hidden" id="fhVaultStatus"><svg viewBox="0 0 24 24" width="1.6em" height="1.6em" aria-hidden="true"><rect x="3.5" y="10.5" width="14" height="10.5" rx="2.2" fill="#f4b942" stroke="#6b4a12" stroke-width="1.4"/><path d="M14.5 10.5V7.2a4.3 4.3 0 0 1 8.6 0v1.1" fill="none" stroke="#6b4a12" stroke-width="2" stroke-linecap="round"/><circle cx="10.5" cy="15.2" r="1.5" fill="#6b4a12"/><rect x="9.8" y="15.6" width="1.4" height="3" rx=".6" fill="#6b4a12"/></svg><b>Vault Unlocked</b></div>
         <div class="fh-tools hidden" id="fhSearchRow"><input type="search" id="fhSearch" placeholder="Search folders or notes" aria-label="Search folders or notes" autocomplete="off"><button class="iconbtn" id="fhSearchClose" title="Close search">✕</button></div>
         <div class="fh-tools hidden" id="fhAddRow"><input type="text" id="fhAddInput" placeholder="New folder name" aria-label="New folder name" maxlength="80" autocomplete="off"><span class="fh-cdots" id="fhAddColors" aria-label="Folder color"></span><button class="btn primary" id="fhAddSave">Add</button><button class="iconbtn" id="fhAddClose" title="Cancel">✕</button></div>
         <div class="fh-more hidden" id="fhMoreMenu" role="menu"></div>
-        <div class="fh-selbar" id="fhSelBar"><span class="cnt" id="fhSelCnt"></span><button class="btn danger" id="fhSelDelete"><svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg> <span data-i18n="delete">Delete</span></button><button class="iconbtn" id="fhSelClose" title="Cancel">✕</button></div>
+        <div class="fh-selbar" id="fhSelBar"><span class="cnt" id="fhSelCnt"></span><button class="btn danger" id="fhSelDelete"><svg class="trash-icon fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V5.1c0-.6.5-1.1 1.1-1.1h3.8c.6 0 1.1.5 1.1 1.1V7M6.4 7.2l.8 11.2c.1 1 .7 1.6 1.6 1.6h6.4c.9 0 1.5-.6 1.6-1.6l.8-11.2M10.2 10.6v5.6M13.8 10.6v5.6"/></svg> <span data-i18n="delete">Delete</span></button><button class="iconbtn" id="fhSelClose" title="Cancel">✕</button></div>
         <div id="fhFolderGrid" class="view-grid-m"></div>
       </section>
       <section class="folder-page hidden" id="folderDetailPage" aria-label="Folder notes">
@@ -1908,7 +1901,7 @@ html[data-theme="dark"] .doc-note-row{border-color:#70665f}
           <button class="iconbtn" id="fdSearchBtn" title="Search" aria-label="Search"><svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="5.5"/><path d="m15.1 15.1 4.3 4.3"/></svg></button>
           <button class="iconbtn textico" id="fdAddBtn" title="Add note" aria-label="Add note">＋</button>
           <button class="iconbtn" id="fdViewBtn" title="View" aria-label="View">▦</button>
-          <button class="iconbtn" id="fdTrashBtn" title="Trash" aria-label="Trash"><svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>
+          <button class="iconbtn" id="fdTrashBtn" title="Trash" aria-label="Trash"><svg class="trash-icon fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V5.1c0-.6.5-1.1 1.1-1.1h3.8c.6 0 1.1.5 1.1 1.1V7M6.4 7.2l.8 11.2c.1 1 .7 1.6 1.6 1.6h6.4c.9 0 1.5-.6 1.6-1.6l.8-11.2M10.2 10.6v5.6M13.8 10.6v5.6"/></svg></button>
           <button class="iconbtn" id="fdSetBtn" data-i18n-title="settings" title="Settings" aria-label="Settings">⚙️</button><button class="iconbtn textico" id="fdMoreBtn" title="More" aria-label="More">⋮</button>
         </div>
         <div class="vault-unlocked hidden" id="fdVaultStatus"><svg viewBox="0 0 24 24" width="1.6em" height="1.6em" aria-hidden="true"><rect x="3.5" y="10.5" width="14" height="10.5" rx="2.2" fill="#f4b942" stroke="#6b4a12" stroke-width="1.4"/><path d="M14.5 10.5V7.2a4.3 4.3 0 0 1 8.6 0v1.1" fill="none" stroke="#6b4a12" stroke-width="2" stroke-linecap="round"/><circle cx="10.5" cy="15.2" r="1.5" fill="#6b4a12"/><rect x="9.8" y="15.6" width="1.4" height="3" rx=".6" fill="#6b4a12"/></svg><b>Vault Unlocked</b></div>
@@ -2028,7 +2021,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.6.4.8-beta';
+const APP_VER='8.6.4.10-beta';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -3345,8 +3338,7 @@ const LIGHT_POPUPS=[
   {sel:'#fhMoreMenu',   close:()=>closeFolderMore(false),hidden:true},
   {sel:'#fdMoreMenu',   close:()=>closeFolderMore(false),hidden:true},
   {sel:'#fdViewMenu',   close:()=>closeDetailViewMenu(false),hidden:true},
-  {sel:'#mainMoreMenu', close:()=>closeMainMore(false),hidden:true},
-  {sel:'#vaultMainMore',close:()=>closeVaultMainMore(false),hidden:true}
+  {sel:'#mainMoreMenu', close:()=>closeMainMore(false),hidden:true}
 ];
 /* 지금 열려 있는 가벼운 팝업이 있으면 하나 닫고 true */
 function closeTopLightPopup(){
@@ -3545,7 +3537,6 @@ function render(){
   const mainMoreBtn=$('#btnMainMore');if(mainMoreBtn)mainMoreBtn.classList.toggle('on',ui.trash);
   const selectBtn=$('#btnSelect');if(selectBtn){const selectLabel=L('노트 선택','Select notes');selectBtn.title=selectLabel;selectBtn.setAttribute('aria-label',selectLabel);selectBtn.classList.toggle('hidden',!!ui.selMode||!!ui.trash);}
   $('#vaultUnlockedBar').classList.toggle('hidden',!ui.vault);
-  if(!ui.vault)closeVaultMainMore();
   const mainMenu=$('#mainMoreMenu');if(mainMenu&&!mainMenu.classList.contains('hidden'))renderMainMore();
 
   /* (v6.4) 휴지통이면 상단 띠를 보여주고 목록에 표시를 남긴다 */
@@ -3906,7 +3897,7 @@ function updateSelBar(){
   restoreBtn.style.display=ui.trash?'':'none';
   const deleteText=ui.trash?L('영구삭제','Delete forever'):L('삭제','Delete');
   const deleteAction=ui.trash?L('선택한 노트를 영구 삭제','Permanently delete selected notes'):L('선택한 노트를 휴지통으로 이동','Move selected notes to Trash');
-  deleteBtn.innerHTML='<svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg> <span class="lbl">'+deleteText+'</span>';
+  deleteBtn.innerHTML='<svg class="trash-icon fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V5.1c0-.6.5-1.1 1.1-1.1h3.8c.6 0 1.1.5 1.1 1.1V7M6.4 7.2l.8 11.2c.1 1 .7 1.6 1.6 1.6h6.4c.9 0 1.5-.6 1.6-1.6l.8-11.2M10.2 10.6v5.6M13.8 10.6v5.6"/></svg> <span class="lbl">'+deleteText+'</span>';
   deleteBtn.title=deleteAction;deleteBtn.setAttribute('aria-label',deleteAction);
   const restoreAction=L('선택한 노트 복원','Restore selected notes');restoreBtn.title=restoreAction;restoreBtn.setAttribute('aria-label',restoreAction);
   const none=ui.selected.size===0;
@@ -4080,7 +4071,7 @@ async function syncPinnedNotifications(){
 }
 /* (v7.11.9) 설정 › 고정 알림 상태 표시 + '다시 띄우기' — 폰에서 어디가 막혔는지(권한/서비스워커/재게시) 바로 보이게 */
 async function pinNotifStatus(){
-  const out={perm:('Notification' in window)?Notification.permission:'none',sw:'none',shown:-1,pinned:S.notes.filter(n=>n.pinned&&!n.deleted).length,standalone:!!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)};
+  const out={perm:('Notification' in window)?Notification.permission:'none',sw:'none',shown:-1,pinned:S.notes.filter(n=>n.pinned&&!n.deleted).length+((VLT.key&&VLT.auth)?VLT.notes.filter(n=>n.pinned&&!n.deleted).length:0),standalone:!!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)};
   try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
     if(reg){out.sw=reg.active?'active':(reg.installing?'installing':(reg.waiting?'waiting':'none'));
       if(reg.getNotifications)out.shown=(await reg.getNotifications()).filter(x=>String(x.tag||'').startsWith('sk-pinned-')).length;}
@@ -4103,7 +4094,7 @@ async function pinSyncNow(){
     const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
     if(!reg||!reg.showNotification){toast(L('서비스워커가 없어 알림을 띄울 수 없습니다. 앱을 완전히 닫았다 다시 열어 주세요.','No service worker. Close the app fully and reopen.'),6000);await refreshPinStatus();return;}
     let ok=0,fail='';
-    for(const n of S.notes.filter(x=>x.pinned&&!x.deleted)){const {title,opt}=pinnedNotifOptions(n,false,true);try{await reg.showNotification(title,opt);ok++;}catch(e){fail=String(e&&e.message||e);}}
+    for(const {n,vault} of S.notes.filter(x=>x.pinned&&!x.deleted).map(n=>({n,vault:false})).concat((VLT.key&&VLT.auth)?VLT.notes.filter(x=>x.pinned&&!x.deleted).map(n=>({n,vault:true})):[])){const {title,opt}=pinnedNotifOptions(n,vault,true);try{await reg.showNotification(title,opt);ok++;}catch(e){fail=String(e&&e.message||e);}}
     const after=await pinNotifStatus();
     toast(L('다시 띄움 ','Re-shown ')+ok+L('개 · 표시 중 ',' · showing ')+(after.shown<0?'?':after.shown)+(fail?' · '+L('오류: ','error: ')+fail:''),6000);
     await refreshPinStatus();
@@ -4116,7 +4107,7 @@ async function showPinnedNotification(n){
   if(permission!=='granted'){toast(L('알림 권한이 없어 앱 안에서만 상단 고정했습니다. 브라우저/휴대폰 설정에서 알림을 허용할 수 있습니다.','Notifications are not permitted, so the note is pinned only in the app. You can enable notifications in browser or phone settings.'));return false;}
   const vault=!!ui.vault;
   const {title,opt}=pinnedNotifOptions(n,vault,false);
-  try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg&&reg.showNotification)await reg.showNotification(title,opt);else new Notification(title,opt);toast(L('상단 고정했습니다. 휴대폰 알림은 고정 해제 전까지 유지됩니다.','Pinned. The phone notification stays until you unpin.'));return true;}catch(_){toast(L('상단 고정은 되었지만 시스템 알림을 표시하지 못했습니다.','The note is pinned, but the system notification could not be shown.'));return false;}
+  try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg&&reg.showNotification)await reg.showNotification(title,opt);else new Notification(title,opt);toast(L('상단 고정했습니다. 알림이 지워지면 지원되는 환경에서 다시 표시합니다.','Pinned. The notification may reappear after dismissal on supported devices.'));return true;}catch(_){toast(L('상단 고정은 되었지만 시스템 알림을 표시하지 못했습니다.','The note is pinned, but the system notification could not be shown.'));return false;}
 }
 
 /* ═══════════════ 에디터 (전체화면 · 보기/편집 모드) ═══════════════ */
@@ -4320,13 +4311,12 @@ $('#edMenu').onclick=e=>e.stopPropagation();
    배경(메뉴·트리거 버튼이 아닌 곳)을 누르면 닫힌다. slot도 정확히 소모. */
 document.addEventListener('click',e=>{
   const t=e.target;
-  const openMenu=['#fhMoreMenu','#fdMoreMenu','#fdViewMenu','#vaultMainMore','#mainMoreMenu']
+  const openMenu=['#fhMoreMenu','#fdMoreMenu','#fdViewMenu','#mainMoreMenu']
     .find(sel=>$(sel)&&!$(sel).classList.contains('hidden'));
   if(!openMenu)return;
-  const trigger=openMenu==='#fhMoreMenu'?'#fhMoreBtn':openMenu==='#fdMoreMenu'?'#fdMoreBtn':openMenu==='#fdViewMenu'?'#fdViewBtn':(openMenu==='#vaultMainMore'||openMenu==='#mainMoreMenu')?'#btnMainMore':'';
+  const trigger=openMenu==='#fhMoreMenu'?'#fhMoreBtn':openMenu==='#fdMoreMenu'?'#fdMoreBtn':openMenu==='#fdViewMenu'?'#fdViewBtn':openMenu==='#mainMoreMenu'?'#btnMainMore':'';
   if(t&&t.closest&&(t.closest(openMenu)||(trigger&&t.closest(trigger))))return;
-  if(openMenu==='#vaultMainMore')closeVaultMainMore();
-  else if(openMenu==='#mainMoreMenu')closeMainMore();
+  if(openMenu==='#mainMoreMenu')closeMainMore();
   else if(openMenu==='#fdViewMenu')closeDetailViewMenu();
   else closeFolderMore();
 });
@@ -5206,7 +5196,7 @@ function buildKebab(){
   item(n.type==='check'?'📝':'☑️', n.type==='check'?L('메모로 전환','To note'):L('체크리스트로 전환','To checklist'),()=>switchType(n.type==='check'?'note':'check'));
   item('<svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',L('노트 정보','Note info'),()=>showNoteInfo(n));
   if(ui.vault)item('📤',L('일반 노트로 이동','Move to regular notes'),()=>moveFromVault(n));
-  item('<svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>',L('삭제','Delete'),()=>deleteFromEditor(),'danger');
+  item('<svg class="trash-icon fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V5.1c0-.6.5-1.1 1.1-1.1h3.8c.6 0 1.1.5 1.1 1.1V7M6.4 7.2l.8 11.2c.1 1 .7 1.6 1.6 1.6h6.4c.9 0 1.5-.6 1.6-1.6l.8-11.2M10.2 10.6v5.6M13.8 10.6v5.6"/></svg>',L('삭제','Delete'),()=>deleteFromEditor(),'danger');
   /* (v6.9 요청4) '글자 굵기 (이 노트만)' 메뉴는 없앤다 — 노트별 굵기는 설정의 전역 값 하나로 통일. */
   /* applyEditorWeight() 는 그대로 쓴다(전역 설정을 에디터에 반영). */
 }
@@ -5427,7 +5417,7 @@ function closeFolderOverlayNow(){
 function folderHome(){const hadSub=['detail','select','trash'].includes(folderHub.page);folderHub.id='';folderHub.select.clear();folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();ui.folder='';ui.nofolder=true;   /* (v7.9.3) 🏠 = 노트 */ui.trash=false;ui.search='';$('#search').value='';exitSel();render();setFolderHubPage('hub');if(hadSub)histPop();ovCloseUi($('#folderOverlay'));}
 /* (v7.6.3) 폴더 상단바 높이 = 노트 상단바(.edbar) 실제 높이 */
 function syncFolderBarH(){try{const h=$('.edbar').offsetHeight;if(h>0)$('#folderOverlay').style.setProperty('--fh-bar-h',h+'px')}catch(_){}}
-function openFolderMgr(){closeVaultMainMore();syncFolderBarH();folderHub.id='';folderHub.select.clear();folderHub.selectMode='notes';folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();folderHub.trashTab='notes';folderHub.searchOpen=false;folderHub.detailSearchOpen=false;folderHub.addOpen=false;$('#fhSearch').value='';$('#fdSearch').value='';$('#fsSearch').value='';setFolderHubPage('hub');renderFolderHub();ovOpen($('#folderOverlay'))}
+function openFolderMgr(){syncFolderBarH();folderHub.id='';folderHub.select.clear();folderHub.selectMode='notes';folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();folderHub.trashTab='notes';folderHub.searchOpen=false;folderHub.detailSearchOpen=false;folderHub.addOpen=false;$('#fhSearch').value='';$('#fdSearch').value='';$('#fsSearch').value='';setFolderHubPage('hub');renderFolderHub();ovOpen($('#folderOverlay'))}
 function folderHubBack(){if(folderHub.moveCommitPending)return;if(folderHub.page==='detail'){folderHub.id='';setFolderHubPage('hub');renderFolderHub();return}if(folderHub.page==='select'&&folderHub.selectMode==='move'){if((folderHub.moveLevel||0)===1){folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();renderFolderMoveTargets();return}folderHub.selectMode='notes';clearMoveTarget();renderFolderSelect();return}if(folderHub.page==='select'||folderHub.page==='trash'){setFolderHubPage('hub');renderFolderHub()}}
 /* (v7.5.3 요청2) 폴더 타일 '길게 눌러 이름 변경' 기능 제거 — 탭으로만 폴더를 연다. 이름 변경은 폴더 상세 제목 인라인 박스(startFolderInlineRename) */
 function folderRecentLabel(id){const ts=NOTES().filter(n=>!n.deleted&&n.folder===id).reduce((latest,n)=>{const raw=n.updatedAt;let t=Number(raw);if(!Number.isFinite(t)&&typeof raw==='string')t=Date.parse(raw);return Number.isFinite(t)&&t>latest&&t<=8640000000000000?t:latest},0);if(!ts)return ' · '+L('수정일 없음','No modified date');try{return ' · '+L('수정 ','Updated ')+new Intl.DateTimeFormat(locale(),{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ts))}catch(_){return ' · '+L('수정일 없음','No modified date')}}
@@ -5548,6 +5538,8 @@ function renderMore(which){
   folderHub.more=which;
   menu.append(moreButton(L('노트 이동…','Move notes…'),openAllNoteSelect));
   if(hub){
+    const trash=moreButton(L('휴지통','Trash'),()=>{closeFolderMore();navAfterHistory(()=>{if($('#folderOverlay').classList.contains('show'))openFolderTrash()})});
+    const icon=document.createElement('span');icon.className='folder-trash-icon';icon.innerHTML=MAIN_TRASH_SVG;trash.prepend(icon);menu.append(trash);
     /* (v7.6.9) '정렬 기준' 복원 */
     menu.append(moreHead(L('정렬 기준','Sort by')));
     [['color',L('색상순','Color')],['name',L('이름순','Name')],['recent',L('최근 만든 순','Recently created')],['count',L('노트 많은 순','Most notes')]].forEach(([v,lab])=>{menu.append(moreButton((folderSort(sc)===v?'✓ ':'　')+lab,()=>{closeFolderMore();setFolderSort(v)},folderSort(sc)===v?'on':''))});
@@ -5876,9 +5868,7 @@ async function deleteTrashNote(id){if(!await dlg(L('이 노트를 영구 삭제�
 function trashFolderRow(f){const row=document.createElement('div');row.className='fh-trash-row';const cp=document.createElement('span');cp.className='fh-trash-copy';const t=document.createElement('span');t.className='fh-trash-title';t.innerHTML=FH_ICONS.folder+' '+esc(folderName(f));const m=document.createElement('span');m.className='fh-trash-meta';m.textContent=L('연결된 노트 ','linked notes ')+NOTES().filter(n=>n.folder===f.id).length;cp.append(t,m);const restore=moreButton(L('복원','Restore'),()=>restoreTrashFolder(f.id));restore.className='btn';const del=moreButton(L('영구 삭제','Delete forever'),()=>deleteTrashFolder(f.id));del.className='btn danger';row.append(cp,restore,del);return row}
 async function restoreTrashFolder(id){const f=ALL_FOLDERS().find(x=>x.id===id);if(!f)return;const before={deleted:!!f.deleted,deletedAt:f.deletedAt||0,synced:f._synced,syncDelete:!!f._syncDelete,queue:[...(S.settings.folderDeletes||[])]};f.deleted=false;f.deletedAt=0;f._syncDelete=false;f._synced=false;S.settings.folderDeletes=(S.settings.folderDeletes||[]).filter(x=>x!==id);if(!(await persistFolderState())){f.deleted=before.deleted;f.deletedAt=before.deletedAt;f._synced=before.synced;f._syncDelete=before.syncDelete;S.settings.folderDeletes=before.queue;toast(L('복원 저장에 실패했습니다.','Could not save restoration.'));return}const back=reclaimFolderNotes(id);if(!ui.vault)syncSoon();renderFolderTrash();render();if(back)toast(L(`폴더를 복원하고 노트 ${back}개를 다시 폴더에 넣었습니다.`,`Folder restored; ${back} note(s) moved back into it.`))}
 async function deleteTrashFolder(id){const f=ALL_FOLDERS().find(x=>x.id===id);if(!f)return;if(!await dlg(L(`'${folderName(f)}' 폴더를 영구 삭제할까요? 연결된 노트는 '폴더 없음'으로 남습니다.`,`Delete '${folderName(f)}' forever? Linked notes will remain with no folder.`),{danger:true,okText:L('삭제','Delete')}))return;const coll=ALL_FOLDERS(),i=coll.indexOf(f),affected=NOTES().filter(n=>n.folder===id).map(n=>[n,n.folder,n.updatedAt,!!n.dirty]),queue=[...(S.settings.folderDeletes||[])];if(!ui.vault)S.settings.folderDeletes=[...new Set([...queue,id])];affected.forEach(([n])=>{n.folder='';n.updatedAt=Date.now();n.dirty=true});coll.splice(i,1);const saved=await persistFolderState();if(!saved){coll.splice(i,0,f);affected.forEach(([n,old,at,dirty])=>{n.folder=old;n.updatedAt=at;n.dirty=dirty});S.settings.folderDeletes=queue;toast(L('영구 삭제를 저장하지 못했습니다.','Could not save deletion.'));return}if(!ui.vault)syncSoon();renderFolderTrash();render()}
-function renderVaultMainMore(pushHistory=true){const menu=$('#vaultMainMore'),sc=VLT.settings;const wasOpen=!menu.classList.contains('hidden');menu.innerHTML='';if(!wasOpen&&pushHistory)histPush();menu.classList.remove('hidden');const add=(label,fn,cls)=>menu.append(moreButton(label,fn,cls));add(L('📁 중요 서류','📁 Important documents'),()=>{closeVaultMainMore();docOpen()});add(L('📂 Vault 노트 폴더','📂 Vault note folders'),()=>{closeVaultMainMore();openFolderMgr()});add(L('노트 이동…','Move notes…'),()=>{openFolderMgr();openAllNoteSelect()});/* (v7.8.3) 노트박스 크기(한 줄 개수) — 공통 값 */menu.append(boxSizeAccordion(closeVaultMainMore));const al=document.createElement('div');al.className='subchoices';al.append(moreHead(L('Vault 자동 잠금','Vault auto-lock')));const select=document.createElement('select');select.id='vaultAutoQuick';['1','5','10','15'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v+L('분',' min');select.append(o)});select.value=VLT.autoLockValue();select.onchange=()=>VLT.setAutoLock(select.value);al.append(select);menu.append(al)}
-function closeVaultMainMore(consume=true){closeMenuSlot('#vaultMainMore',consume);folderHub.sub=''}
-$('#fhHome').onclick=folderHome;/* (v7.9.2) 폴더 화면 하단 바 */   /* (v7.9.3) 일반 노트=첫 화면 '노트', Vault 폴더=첫 화면 🔐 과 동일 */$('#fhSelDelete').onclick=trashSelectedFolders;$('#fhSelClose').onclick=exitFolderSel;$('#fhSearchBtn').onclick=()=>setFolderSearch('hub',!folderHub.searchOpen);$('#fhSearchClose').onclick=()=>setFolderSearch('hub',false);$('#fhSearch').addEventListener('input',renderFolderHub);$('#fhAddBtn').onclick=()=>{folderHub.addOpen=!folderHub.addOpen;renderFolderHub();if(folderHub.addOpen)setTimeout(()=>$('#fhAddInput').focus(),20)};$('#fhAddClose').onclick=()=>{folderHub.addOpen=false;$('#fhAddInput').value='';renderFolderHub()};$('#fhAddSave').onclick=addFolderFromHub;$('#fhAddInput').addEventListener('keydown',e=>{if(e.key==='Enter')addFolderFromHub()});$('#fhTrashBtn').onclick=openFolderTrash;$('#fhMoreBtn').onclick=()=>renderMore('hub');const folderBackBtn=()=>{const before=folderHub.page,wasMove=folderHub.selectMode==='move',wasL1=wasMove&&(folderHub.moveLevel||0)===1;folderHubBack();if($('#folderOverlay').classList.contains('show')){if(wasL1)histPop();else if(before!=='hub'&&folderHub.page==='hub')histPop();else if(before==='select'&&wasMove&&folderHub.selectMode==='notes')histPop();}};$('#fdBack').onclick=folderBackBtn;/* (v7.5.3 요청3) 폴더 상세 왼쪽 상단 폴더명 탭 → 그 자리에 현재 이름이 들어간 인라인 입력 박스 (일반+Vault 공용) */
+$('#fhHome').onclick=folderHome;/* (v7.9.2) 폴더 화면 하단 바 */   /* (v7.9.3) 일반 노트=첫 화면 '노트', Vault 폴더=첫 화면 🔐 과 동일 */$('#fhSelDelete').onclick=trashSelectedFolders;$('#fhSelClose').onclick=exitFolderSel;$('#fhSearchBtn').onclick=()=>setFolderSearch('hub',!folderHub.searchOpen);$('#fhSearchClose').onclick=()=>setFolderSearch('hub',false);$('#fhSearch').addEventListener('input',renderFolderHub);$('#fhAddBtn').onclick=()=>{folderHub.addOpen=!folderHub.addOpen;renderFolderHub();if(folderHub.addOpen)setTimeout(()=>$('#fhAddInput').focus(),20)};$('#fhAddClose').onclick=()=>{folderHub.addOpen=false;$('#fhAddInput').value='';renderFolderHub()};$('#fhAddSave').onclick=addFolderFromHub;$('#fhAddInput').addEventListener('keydown',e=>{if(e.key==='Enter')addFolderFromHub()});$('#fhMoreBtn').onclick=()=>renderMore('hub');const folderBackBtn=()=>{const before=folderHub.page,wasMove=folderHub.selectMode==='move',wasL1=wasMove&&(folderHub.moveLevel||0)===1;folderHubBack();if($('#folderOverlay').classList.contains('show')){if(wasL1)histPop();else if(before!=='hub'&&folderHub.page==='hub')histPop();else if(before==='select'&&wasMove&&folderHub.selectMode==='notes')histPop();}};$('#fdBack').onclick=folderBackBtn;/* (v7.5.3 요청3) 폴더 상세 왼쪽 상단 폴더명 탭 → 그 자리에 현재 이름이 들어간 인라인 입력 박스 (일반+Vault 공용) */
 $('#fdTitle').onclick=()=>startFolderInlineRename();$('#fdTitle').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();startFolderInlineRename()}};$('#fdSearchBtn').onclick=()=>setFolderSearch('detail',!folderHub.detailSearchOpen);$('#fdSearchClose').onclick=()=>setFolderSearch('detail',false);$('#fdSearch').addEventListener('input',renderFolderDetail);$('#fdAddBtn').onclick=()=>{const f=folderRaw();if(!f)return;const n=newNote('note',f.id);openEditor(n.id)};$('#fdViewBtn').onclick=openDetailViewMenu;$('#fdTrashBtn').onclick=openFolderTrash;$('#fdMoreBtn').onclick=()=>renderMore('detail');$('#fsBack').onclick=folderBackBtn;$('#fsAll').onclick=()=>{const arr=NOTES().filter(n=>!n.deleted&&fHit(n,$('#fsSearch').value.trim().toLowerCase())),all=arr.length&&arr.every(n=>folderHub.select.has(n.id));if(all)arr.forEach(n=>folderHub.select.delete(n.id));else arr.forEach(n=>folderHub.select.add(n.id));renderFolderSelect()};$('#fsSearch').addEventListener('input',renderFolderSelect);$('#fsSearchClear').onclick=()=>{$('#fsSearch').value='';renderFolderSelect()};$('#fsMove').onclick=()=>{if(!folderHub.select.size)return;if(folderHub.selectMode!=='move')histPush();folderHub.moveLevel=0;folderHub.moveDest='';clearMoveTarget();folderHub.selectMode='move';renderFolderSelect()};$('#fsMoveConfirm').onclick=commitMoveTarget;$('#fsDelete').onclick=deleteSelectedNotes;$('#ftBack').onclick=folderBackBtn;$('#ftNotesTab').onclick=()=>{folderHub.trashTab='notes';renderFolderTrash()};$('#ftFoldersTab').onclick=()=>{folderHub.trashTab='folders';renderFolderTrash()};$('#fhFab').onclick=()=>{if(folderHub.page==='hub'){folderHub.addOpen=true;renderFolderHub();setTimeout(()=>$('#fhAddInput').focus(),20);return;}if(folderHub.page==='detail'){const f=folderRaw();if(f)openEditor(newNote('note',f.id).id);}};
 
 
@@ -7049,7 +7039,7 @@ function setHomeView(v){
 }
 function toggleView(){setHomeView(ui.view==='grid'?'list':(ui.view==='list'?'titles':'grid'))}
 let mainViewExpanded=false;
-const MAIN_TRASH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>';
+const MAIN_TRASH_SVG='<svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V5.1c0-.6.5-1.1 1.1-1.1h3.8c.6 0 1.1.5 1.1 1.1V7M6.4 7.2l.8 11.2c.1 1 .7 1.6 1.6 1.6h6.4c.9 0 1.5-.6 1.6-1.6l.8-11.2M10.2 10.6v5.6M13.8 10.6v5.6"/></svg>';
 function mainMenuItem(icon,label,fn,extraClass=''){
   const b=document.createElement('button');b.type='button';b.className='main-menu-item'+(extraClass?' '+extraClass:'');
   b.setAttribute('role','menuitem');
@@ -7078,7 +7068,7 @@ function renderMainMore(){
   const trash=mainMenuItem('__trash__',L('휴지통','Trash'),()=>{closeMainMore();ui.trash=!ui.trash;exitSel();render()});
   trash.setAttribute('aria-pressed',ui.trash?'true':'false');if(ui.trash)trash.classList.add('on');menu.append(trash);
   menu.append(mainMenuItem('⚙️',L('설정','Settings'),openSettingsFromMainMore));
-  if(ui.vault){divider();menu.append(mainMenuItem('🔐',L('보관함 옵션','Vault options'),()=>{closeMainMore(false);renderVaultMainMore(false)}));}
+  if(ui.vault){divider();menu.append(mainMenuItem('🔐',L('Vault 첫 화면','Vault home'),()=>{closeMainMore();navAfterHistory(()=>{if(ui.vault&&VLT.key)docOpen()})}));}
 }
 function openSettingsFromMainMore(){
   if(!closeMainMore(false)){openSettings();return;}
@@ -7094,10 +7084,8 @@ function closeMainMore(consume=true){
 function toggleMainMore(){
   const menu=$('#mainMoreMenu');if(!menu)return;
   if(!menu.classList.contains('hidden')){closeMainMore();return;}
-  let reuseHistory=false;const vaultMenu=$('#vaultMainMore');
-  if(vaultMenu&&!vaultMenu.classList.contains('hidden')){closeVaultMainMore(false);reuseHistory=true;}
   renderMainMore();menu.classList.remove('hidden');menu.setAttribute('aria-hidden','false');
-  const trigger=$('#btnMainMore');if(trigger)trigger.setAttribute('aria-expanded','true');if(!reuseHistory)histPush();
+  const trigger=$('#btnMainMore');if(trigger)trigger.setAttribute('aria-expanded','true');histPush();
 }
 $('#btnMainMore').onclick=e=>{e.stopPropagation();toggleMainMore()};
 $('#mainMoreMenu').onclick=e=>e.stopPropagation();
@@ -7151,7 +7139,7 @@ let vaultReturn='note';
 function makeTab(kind,selected,act){const b=document.createElement('button');b.type='button';b.className='tab-button'+(selected?' selected':'');b.setAttribute('aria-label',kind==='note'?'My Note':kind==='folder'?'My Folders':'Vault');if(selected)b.setAttribute('aria-current','page');b.innerHTML=TAB_ICONS[kind]+'<span>'+({note:'My Note',folder:'My Folders',vault:'Vault'}[kind])+'</span>';b.onclick=act;return b}
 function threeTabs(el,selected){el.textContent='';el.classList.add('three-tabs');el.append(makeTab('note',selected==='note',()=>goMainNote()),makeTab('folder',selected==='folder',()=>goMainFolders()),makeTab('vault',selected==='vault',()=>{if(selected!=='vault')openPrivateVault(selected);else if(ui.vault&&!$('#docOverlay').classList.contains('show')){closeFolderOverlayNow();navAfterHistory(()=>docOpen())}}))}
 function navAfterHistory(fn){let done=false;const go=()=>{if(done)return;done=true;window.removeEventListener('popstate',go);fn()};if(suppressPops>0){window.addEventListener('popstate',go,{once:true});setTimeout(go,500)}else go()}
-function closeForNavigation(){if($('#docOverlay').classList.contains('show')){docClear();histPop()}closeFolderOverlayNow();closeVaultMainMore()}
+function closeForNavigation(){if($('#docOverlay').classList.contains('show')){docClear();histPop()}closeFolderOverlayNow()}
 function goMainNote(){privateVaultIntent=false;privateVaultFlow=false;closeForNavigation();if(ui.vault)VLT.exitView();ui.folder='';ui.nofolder=true;ui.trash=false;ui.search='';$('#search').value='';exitSel();render()}
 function goMainFolders(){privateVaultIntent=false;privateVaultFlow=false;const fo=$('#folderOverlay');if(fo.classList.contains('show')&&!ui.vault){const sub=folderHub.page!=='hub';folderHub.id='';renderFolderHub();if(sub)histPop();return}closeForNavigation();if(ui.vault)VLT.exitView();navAfterHistory(()=>openFolderMgr())}
 
@@ -7451,7 +7439,7 @@ const VLT={
     ui.vault=false;ui.view=S.settings.view||'grid';ui.folder='';ui.nofolder=true;ui.trash=false;ui.search='';$('#search').value='';ui.editingId=null;exitSel();scheduleReminders();render();   /* (v7.9.3) 나가면 '노트' */toast(L('Vault는 설정한 자동 잠금 시간까지 잠금 해제 상태입니다.','Vault remains unlocked until the selected auto-lock time.'));notifyActivityEnd();
   },
   leave(){
-    if(!ui.vault&&this.key){privateVaultIntent=false;privateVaultFlow=false;docClear();this.documents={folders:[],files:[]};this.clearAutoLock();this.clearSession();this.pendingTransfer=null;this.photolinks={};this.key=null;this.notes=[];this.folders=[];this.settings=Object.assign({},VAULT_DEF);const status=$('#privateVaultEntry .pv-name small');if(status)status.textContent=L('잠김','Locked');notifyActivityEnd();return;}
+    if(!ui.vault&&this.key){privateVaultIntent=false;privateVaultFlow=false;docClear();this.documents={folders:[],files:[]};this.clearAutoLock();this.clearSession();this.pendingTransfer=null;this.photolinks={};this.key=null;this.notes=[];this.folders=[];this.settings=Object.assign({},VAULT_DEF);notifyActivityEnd();return;}
     privateVaultIntent=false;privateVaultFlow=false;docClear();this.documents={folders:[],files:[]};
     this.clearAutoLock();this.clearSession();this.pendingTransfer=null;this.photolinks={};   /* (v7.6.0) */   /* (v7.5.3 요청1) 잠김 = 세션 소멸 */
     const eo=$('#edOverlay');
@@ -7715,12 +7703,15 @@ document.addEventListener('visibilitychange',()=>{
     /* (v7.5.1) 백그라운드 동결로 auto-lock timer가 실제 만료를 넘겨 쌓인 경우,
        foreground 복귀 즉시 deadline을 점검해 잠금(예: 화면 오프 중 1분 설정). */
     onResume();   /* (v7.11.7) 10분 미만이면 화면 유지, 아니면 첫 화면 */
-    try{setTimeout(syncPinnedNotifications,500);}catch(_){}   /* (v7.5.8 요청4) 빠진 고정 알림 재게시 */
-    try{setTimeout(syncPinnedNotifications,5000);}catch(_){}   /* (v7.11.8) 알림창 '모두 지우기' 직후 복귀 시 한 번 더 */
+    schedulePinRecovery();
   }
 });
-/* (v7.11.8) 앱이 화면에 떠 있는 동안 60초마다 고정 알림 확인(지워졌으면 다시 띄움). 숨겨져 있으면 아무 것도 안 함. */
-setInterval(()=>{try{if(!document.hidden)syncPinnedNotifications();}catch(_){}},60*1000);
+/* Retry only while the page is visible; mobile OS/browser may suppress all background work. */
+let pinRecoveryTimers=[];
+function schedulePinRecovery(){pinRecoveryTimers.forEach(clearTimeout);pinRecoveryTimers=[];if(document.hidden)return;[500,2500,8000].forEach(ms=>pinRecoveryTimers.push(setTimeout(()=>{if(!document.hidden)syncPinnedNotifications()},ms)))}
+window.addEventListener('focus',schedulePinRecovery);
+window.addEventListener('pageshow',schedulePinRecovery);
+setInterval(()=>{try{if(!document.hidden)syncPinnedNotifications();}catch(_){}},20*1000);
 /* ═══════════════ PWA ═══════════════ */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   let _swReg=null, _swObservedReg=null, _swWaiting=null, _swRefreshed=false, _swPending=false, _swControllerChanged=false;

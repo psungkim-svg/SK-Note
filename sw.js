@@ -5,7 +5,7 @@
    v8.4: security patches in index.html; cache version raised so the new index.html is precached.
    v8.5: GitHub Pages ready — static assets are precached with ?v=<version> URLs, because GitHub Pages
          sends Cache-Control: max-age=600 for every file. */
-const VERSION = "8.6.4.8-beta";
+const VERSION = "8.6.4.10-beta";
 const CACHE = 'SoonNote-v' + VERSION;
 const ASSETS = ['./', './index.html'];
 /* (v8.5) 정적 파일은 버전 쿼리(?v=…)를 붙여 precache 한다. GitHub Pages 는 모든 파일에 Cache-Control: max-age=600 을 주므로,
@@ -103,15 +103,25 @@ self.addEventListener('notificationclose', event => {
   const n = event.notification;
   const tag = n && n.tag;
   if (!tag || !String(tag).startsWith('sk-pinned-')) return;
-  if (UNPIN.has(tag)) { UNPIN.delete(tag); return; }
+  if (UNPIN.has(tag)) return;
   const d = n.data || {};
   if (!d.pinned) return;
-  event.waitUntil(new Promise(r => setTimeout(r, 400)).then(() =>
-    self.registration.showNotification(d.title || n.title || '📌', {
-      body: d.body || n.body || '', icon: n.icon || './icons/icon-192.png',
-      tag, requireInteraction: true, silent: true, data: d
-    }).catch(() => {})
-  ));
+  // The browser may not deliver notificationclose after Clear all. When it does,
+  // retry a transient posting failure once, and never repost after an explicit unpin.
+  const retry = async () => {
+    for (const delay of [400, 2000]) {
+      await new Promise(r => setTimeout(r, delay));
+      if (UNPIN.has(tag)) return;
+      try {
+        await self.registration.showNotification(d.title || n.title || '📌', {
+          body: d.body || n.body || '', icon: n.icon || './icons/icon-192.png',
+          tag, requireInteraction: true, silent: true, data: d
+        });
+        return;
+      } catch (_) { /* A revoked permission / OS policy can still prevent restoration. */ }
+    }
+  };
+  event.waitUntil(retry());
 });
 self.addEventListener('notificationclick', event => {
   const pinned = event.notification && String(event.notification.tag||'').startsWith('sk-pinned-');
