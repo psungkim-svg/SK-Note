@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ═══════════════════════════════════════════════════════════════
-  SoonNote  —  V8.6.4.14-beta
+  SoonNote  —  V8.6.4.15-beta
   (V6.0 → ... → V6.6 → V6.7 → V6.7.1)
 
 
@@ -326,7 +326,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-0bq3mQrXVrx1qkZd1CdfsEJ4wDV1xpGs4NhR59LLBhw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-8iHzCNY9a9oNlRY/ltterPiu97LKeRtrchznWHxOoJk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1592,6 +1592,13 @@ html[data-theme="dark"] .photo-set-add{background:#263e34;color:#e1f1e7;border-c
 .photo-text-toolbar .btn{flex:none;font-size:1em}
 .photo-stack-item{margin:0 0 1.6em}.photo-text-field{display:block;box-sizing:border-box;width:100%;min-height:46px;margin:.35em 0;padding:.55em .65em;border:1px solid var(--line);border-radius:.45em;font:inherit;font-size:.78em;line-height:1.4;background:var(--bg);color:var(--text);resize:vertical;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 .photo-stack-image img{margin:.4em auto!important}
+
+/* Photo text is plain, borderless and collapsed when empty. */
+.photo-set-view .photo-stack-item{margin:0}
+.photo-set-view .photo-stack-image img{margin:0 auto!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.photo-text-line{box-sizing:border-box;display:block;width:100%;margin:0;padding:0;border:0;outline:0;box-shadow:none;background:transparent;color:var(--text);font:inherit;font-size:.8em;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+.photo-text-line.is-empty:not(.editing){display:none}.photo-text-line.editing{min-height:1.45em;caret-color:var(--text)}
+#inlinePhotoActions .folder-actions-box,#inlinePhotoActions .folder-actions-box *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 </style>
 </head>
 <body>
@@ -2064,7 +2071,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.6.4.14-beta';
+const APP_VER='8.6.4.15-beta';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -7406,10 +7413,9 @@ async function docViewPhotos(f){
     if(id&&ui.vault&&VLT.key===vaultKey&&panel.isConnected&&docPreview){const latest=docData().files.find(x=>x.id===id);if(latest)await docViewPhotos(latest)}
    };ui.pickingPhoto=Date.now()+180000;input.click();
   });add.className='photo-set-add';head.append(back,title,add);panel.append(head);
-  const hint=document.createElement('p');hint.className='photo-set-hint';hint.textContent=docText('위아래로 보기 · 손가락으로 확대','Scroll vertically · pinch to zoom');panel.append(hint);
-  photoTextToolbar(panel);const stack=document.createElement('div');stack.className='photo-set-stack';panel.append(stack);el.append(panel);
+  const stack=document.createElement('div');stack.className='photo-set-stack';panel.append(stack);el.append(panel);
   const blocks=members.map((file,i)=>{const item=photoTextBlock(panel,file,i===0);stack.append(item.block);return item});
-  async function put(blob,file,container){if(!blob||!panel.isConnected||epoch!==docEpoch||VLT.key!==vaultKey)return;const url=URL.createObjectURL(blob);docURLs.push(url);const img=document.createElement('img');img.alt=file.name;img.src=url;container.append(img)}
+  async function put(blob,file,container){if(!blob||!panel.isConnected||epoch!==docEpoch||VLT.key!==vaultKey)return;const url=URL.createObjectURL(blob);docURLs.push(url);const img=document.createElement('img');img.alt=file.name;img.src=url;container.append(img);inlinePhotoLongPress(img,panel,file)}
   await put(first,f,blocks[0].container);
   for(let i=1;i<members.length;i++){const file=members[i];
    if(!panel.isConnected||VLT.key!==vaultKey||epoch!==docEpoch)break;
@@ -7490,8 +7496,8 @@ function vaultPhotoCaption(panel,f,key){
 }
 
 /* Each imported photograph carries independent encrypted text above and below. */
-function photoTextFields(panel){return [...panel.querySelectorAll('textarea[data-photo-text]')]}
-function photoTextDirty(panel){return photoTextFields(panel).some(x=>x.value!==x.dataset.saved)}
+function photoTextFields(panel){return [...panel.querySelectorAll('.photo-text-line[data-photo-text]')]}
+function photoTextDirty(panel){return photoTextFields(panel).some(x=>inlinePhotoTextValue(x)!==x.dataset.saved)}
 function schedulePhotoTextSave(panel){
  clearTimeout(panel._photoTextTimer);
  panel._photoTextTimer=setTimeout(async()=>{if(!panel.isConnected)return;const ok=await savePhotoTexts(panel,true);if(!ok&&panel.isConnected&&docBusy)schedulePhotoTextSave(panel)},1100);
@@ -7499,9 +7505,9 @@ function schedulePhotoTextSave(panel){
 async function savePhotoTexts(panel,silent=false){
  if(!panel||!panel.isConnected||!ui.vault||!VLT.key)return false;
  if(panel._photoTextSave){const completed=await panel._photoTextSave;if(!completed)return false;if(!panel.isConnected)return false;}
- const fields=photoTextFields(panel).filter(x=>x.value!==x.dataset.saved);if(!fields.length)return true;
+ const fields=photoTextFields(panel).filter(x=>inlinePhotoTextValue(x)!==x.dataset.saved);if(!fields.length)return true;
  if(docBusy){if(!silent)toast(docText('다른 저장이 끝난 뒤 다시 시도해 주세요.','Please wait for the other save to finish.'));return false}
- const key=VLT.key,before=JSON.stringify(docData()),snapshot=fields.map(x=>({el:x,id:x.dataset.id,kind:x.dataset.photoText,value:x.value}));
+ const key=VLT.key,before=JSON.stringify(docData()),snapshot=fields.map(x=>({el:x,id:x.dataset.id,kind:x.dataset.photoText,value:inlinePhotoTextValue(x)}));
  const work=(async()=>{
   docBusy=true;
   try{
@@ -7523,7 +7529,33 @@ function photoTextInput(panel,file,kind,legacyFallback){
 function photoTextToolbar(panel){
  const bar=document.createElement('div');bar.className='photo-text-toolbar';const hint=document.createElement('span');hint.textContent=docText('각 사진의 위와 아래에 글을 쓸 수 있습니다.','Write above and below each photo.');const save=docButton(docText('글 저장','Save text'),()=>savePhotoTexts(panel));bar.append(hint,save);panel.append(bar)
 }
-function photoTextBlock(panel,file,isFirst){const block=document.createElement('section');block.className='photo-stack-item';block.append(photoTextInput(panel,file,'above',false));const container=document.createElement('div');container.className='photo-stack-image';block.append(container,photoTextInput(panel,file,'below',isFirst));return {block,container}}
+function photoTextBlock(panel,file,isFirst){const block=document.createElement('section');block.className='photo-stack-item';block.append(inlinePhotoTextElement(panel,file,'above',false));const container=document.createElement('div');container.className='photo-stack-image';block.append(container,inlinePhotoTextElement(panel,file,'below',isFirst));return {block,container}}
+
+/* Plain text beside each photo: no visible field unless the user writes text. */
+function inlinePhotoTextValue(el){return String(el.innerText==null?el.textContent:el.innerText).replace(/\r\n?/g,'\n')}
+function inlinePhotoTextElement(panel,file,kind,legacyFallback){
+ const el=document.createElement('div');el.className='photo-text-line';el.dataset.photoText=kind;el.dataset.id=file.id;el.contentEditable='true';el.setAttribute('role','textbox');el.setAttribute('aria-multiline','true');el.setAttribute('aria-label',(kind==='above'?docText('사진 위 글','Text above photo'):docText('사진 아래 글','Text below photo'))+': '+file.name);
+ const prop=kind==='above'?'photoAbove':'photoBelow';const initial=kind==='below'&&legacyFallback&&file[prop]===undefined?String(file.caption||''):String(file[prop]||'');el.textContent=initial;el.dataset.saved=initial;if(!initial.trim())el.classList.add('is-empty');
+ el.addEventListener('focus',()=>{el.classList.add('editing');el.classList.remove('is-empty')});
+ el.addEventListener('input',()=>{el.classList.toggle('is-empty',!inlinePhotoTextValue(el).trim());schedulePhotoTextSave(panel)});
+ el.addEventListener('blur',()=>{el.classList.remove('editing');el.classList.toggle('is-empty',!inlinePhotoTextValue(el).trim());if(photoTextDirty(panel))schedulePhotoTextSave(panel)});
+ el.addEventListener('drop',e=>e.preventDefault());
+ el.addEventListener('paste',e=>{e.preventDefault();const text=(e.clipboardData&&e.clipboardData.getData('text/plain'))||'';if(!text)return;let done=false;try{done=document.execCommand('insertText',false,text)}catch(_){}if(!done){const sel=getSelection();if(sel&&sel.rangeCount){const r=sel.getRangeAt(0);if(el.contains(r.startContainer)){r.deleteContents();const t=document.createTextNode(text);r.insertNode(t);r.setStartAfter(t);r.collapse(true);sel.removeAllRanges();sel.addRange(r);el.dispatchEvent(new Event('input',{bubbles:true}))}}}});
+ return el;
+}
+function inlinePhotoTextFocus(panel,id,kind){
+ if(!panel.isConnected||!ui.vault||!VLT.key)return;const field=photoTextFields(panel).find(x=>x.dataset.id===id&&x.dataset.photoText===kind);if(!field)return;
+ field.classList.remove('is-empty');field.classList.add('editing');field.focus();const range=document.createRange(),selection=getSelection();range.selectNodeContents(field);range.collapse(false);selection.removeAllRanges();selection.addRange(range);
+}
+function showInlinePhotoActions(panel,file){
+ if(!panel.isConnected||!ui.vault||!VLT.key)return;let ov=$('#inlinePhotoActions');if(!ov){ov=document.createElement('div');ov.id='inlinePhotoActions';ov.className='overlay folder-actions-overlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',docText('사진 글쓰기','Photo text'));document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ovCloseUi(ov)}}
+ ov.textContent='';const box=document.createElement('div');box.className='folder-actions-box';
+ for(const [label,kind] of [[docText('위에 글 쓰기','Write above'),'above'],[docText('아래에 글 쓰기','Write below'),'below'],[docText('취소','Cancel'),'cancel']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{ovCloseUi(ov);if(kind!=='cancel')inlinePhotoTextFocus(panel,file.id,kind)};box.append(b)}ov.append(box);ovOpen(ov)
+}
+function inlinePhotoLongPress(img,panel,file){
+ img.dataset.id=file.id;img.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation()},true);img.addEventListener('selectstart',e=>{e.preventDefault();e.stopPropagation()},true);
+ img.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.cancelable)e.preventDefault()},{capture:true,passive:false});bindLongPress(img,()=>showInlinePhotoActions(panel,file));
+}
 
 async function docChange(fn){if(docBusy||!ui.vault||!VLT.key)return false;docBusy=true;const key=VLT.key;const before=JSON.stringify(docData());try{fn(docData());vaultTouchDocumentDiff(before);const saved=await VLT.persist();if(!saved){if(VLT.key===key)VLT.documents=JSON.parse(before);toast(docText('저장 공간 부족 등으로 저장하지 못했습니다. 기존 데이터는 유지했습니다.','Could not save; prior data was retained.'));return false}try{if(ui.vault&&VLT.key===key&&$('#docOverlay').classList.contains('show'))docPaint()}catch(_){}return true}catch(e){if(VLT.key===key)VLT.documents=JSON.parse(before);toast(docText('저장하지 못했습니다.','Could not save.'));return false}finally{docBusy=false}}
 async function docMenu(item,isFolder){
