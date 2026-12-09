@@ -5,7 +5,7 @@
    v8.4: security patches in index.html; cache version raised so the new index.html is precached.
    v8.5: GitHub Pages ready — static assets are precached with ?v=<version> URLs, because GitHub Pages
          sends Cache-Control: max-age=600 for every file. */
-const VERSION = "8.6.4.15-beta";
+const VERSION = "8.6.4.16-beta";
 const CACHE = 'SoonNote-v' + VERSION;
 const ASSETS = ['./', './index.html'];
 /* (v8.5) 정적 파일은 버전 쿼리(?v=…)를 붙여 precache 한다. GitHub Pages 는 모든 파일에 Cache-Control: max-age=600 을 주므로,
