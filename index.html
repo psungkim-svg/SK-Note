@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ═══════════════════════════════════════════════════════════════
-  SoonNote  —  V8.6.4.17-beta
+  SoonNote  —  V8.6.4.18-beta
   (V6.0 → ... → V6.6 → V6.7 → V6.7.1)
 
 
@@ -326,7 +326,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-++/j7yXAUvEw5g6TaAwMr4xcM8r6Nf7N4pTbakA6/0s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-1O1xop1+KBFnm/RJKUp+K+aSaGy6K1ETkecEF/yN/RU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -2087,7 +2087,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.6.4.17-beta';
+const APP_VER='8.6.4.18-beta';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -7260,7 +7260,7 @@ function afterVaultHistory(fn){let done=false;const run=()=>{if(done)return;done
 function openPrivateVault(from){vaultReturn=from==='folder'?'folder':'note';closeForNavigation();if(VLT.key&&(!VLT._autoUntil||Date.now()>=VLT._autoUntil))VLT.leave();privateVaultIntent=true;afterVaultHistory(()=>{if(privateVaultIntent){VLT.open();if(!$('#vGate').classList.contains('show')&&!ui.vault)privateVaultIntent=false}})}
 function privateVaultEntered(){if(!privateVaultIntent)return;privateVaultIntent=false;privateVaultFlow=true;afterVaultHistory(()=>{if(ui.vault&&VLT.key&&privateVaultFlow)docOpen()})}
 function docReturnToFolders(consumeHistory){docClear();privateVaultIntent=false;privateVaultFlow=false;if(consumeHistory)histPop();VLT.exitView();afterVaultHistory(()=>{if(previousTabScreen&&previousTabScreen.kind==='folder')restorePreviousTabScreen();else openFolderMgr()})}
-async function docBack(){if(docPreview){const panel=$('#docOverlay .photo-set-view');if(panel&&!await savePhotoTexts(panel))return;docPreview=false;docPaint();return}if(vaultPage==='folder'){vaultPath.pop();if(vaultPath.length){const ref=currentVaultFolder();docFolder=ref.docId||''}else{vaultPage='folders';docFolder=''}docPaint();return}if(vaultPage==='folders'){vaultPage='root';vaultPath=[];docFolder='';docPaint();return}if(privateVaultFlow){if(vaultReturn==='folder')docReturnToFolders(true);else goMainNote()}else{docClear();histPop()}}
+async function docBack(){if(photoDeleteBusy){toast(docText('사진 삭제 저장이 끝날 때까지 기다려 주세요.','Please wait until the photo deletion finishes saving.'));return}if(docPreview){const panel=$('#docOverlay .photo-set-view');if(panel&&!await savePhotoTexts(panel))return;docPreview=false;docPaint();return}if(vaultPage==='folder'){vaultPath.pop();if(vaultPath.length){const ref=currentVaultFolder();docFolder=ref.docId||''}else{vaultPage='folders';docFolder=''}docPaint();return}if(vaultPage==='folders'){vaultPage='root';vaultPath=[];docFolder='';docPaint();return}if(privateVaultFlow){if(vaultReturn==='folder')docReturnToFolders(true);else goMainNote()}else{docClear();histPop()}}
 function docButton(text,fn){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=text;b.onclick=fn;return b}
 function docPrettySize(bytes){const n=Number(bytes)||0;return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.ceil(n/1024))+' KB'}
 /* Notes and encrypted photo folders share a view without rewriting old data on unlock. */
@@ -7322,7 +7322,7 @@ function vaultNoteThumb(n){
 }
 
 function vaultNoteRow(n){const row=document.createElement('div');row.className='doc-row doc-note-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('노트 열기: ','Open note: ')+(n.title||docText('제목 없음','Untitled')));const icon=vaultNoteThumb(n);const meta=document.createElement('span');meta.className='doc-meta';const title=document.createElement('strong');title.textContent=n.title||docText('제목 없음','Untitled');const sub=document.createElement('small');sub.textContent=n.type==='check'?docText('체크리스트','Checklist'):vaultNoteText(n).replace(/\s+/g,' ').slice(0,70);meta.append(title);const photoInfo=photoSummaryLabel(notePhotoSummaryHTML(n));if(photoInfo){const summary=document.createElement('small');summary.className='doc-photo-summary';summary.textContent=photoInfo;meta.append(summary)}meta.append(sub);open.append(icon,meta);open.onclick=()=>{if(open._longPressConsumed){open._longPressConsumed=false;return}openEditor(n.id)};open.addEventListener('contextmenu',e=>e.preventDefault());open.addEventListener('selectstart',e=>e.preventDefault());bindLongPress(open,()=>showVaultNoteActions(n.id));row.append(open);return row}
-function vaultFileRow(f){const row=document.createElement('div');row.className='doc-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('파일 열기: ','Open file: ')+f.name);const thumb=document.createElement('span');thumb.className='doc-thumb';thumb.textContent=f.mime==='application/pdf'?'PDF':'🖼';const meta=document.createElement('span');meta.className='doc-meta';const name=document.createElement('strong');name.textContent=f.name;const sub=document.createElement('small');const count=docPhotoMembers(f).length;sub.textContent=String(f.mime||'').startsWith('image/')?photoSummaryLabel({count,total:docPhotoMembers(f).reduce((sum,x)=>sum+(Number(x.size)||0),0),unknown:docPhotoMembers(f).filter(x=>(!Number.isFinite(Number(x.size))||Number(x.size)<=0)).length}):docPrettySize(f.size)+(f.mime==='application/pdf'?' · PDF':'');meta.append(name,sub);open.append(thumb,meta);open.onclick=()=>docView(f);const more=docButton('⋮',()=>docMenu(f,false));more.className='doc-more';more.setAttribute('aria-label',docText('파일 옵션: ','File options: ')+f.name);row.append(open,more);if(f.mime!=='application/pdf')docObserveThumbnail(thumb,f);return row}
+function vaultFileRow(f){const label=f.photoSetTitle||f.name;const row=document.createElement('div');row.className='doc-row';const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('파일 열기: ','Open file: ')+label);const thumb=document.createElement('span');thumb.className='doc-thumb';thumb.textContent=f.mime==='application/pdf'?'PDF':'🖼';const meta=document.createElement('span');meta.className='doc-meta';const name=document.createElement('strong');name.textContent=label;const sub=document.createElement('small');const count=docPhotoMembers(f).length;sub.textContent=String(f.mime||'').startsWith('image/')?photoSummaryLabel({count,total:docPhotoMembers(f).reduce((sum,x)=>sum+(Number(x.size)||0),0),unknown:docPhotoMembers(f).filter(x=>(!Number.isFinite(Number(x.size))||Number(x.size)<=0)).length}):docPrettySize(f.size)+(f.mime==='application/pdf'?' · PDF':'');meta.append(name,sub);open.append(thumb,meta);open.onclick=()=>docView(f);const more=docButton('⋮',()=>docMenu(f,false));more.className='doc-more';more.setAttribute('aria-label',docText('파일 옵션: ','File options: ')+label);row.append(open,more);if(f.mime!=='application/pdf')docObserveThumbnail(thumb,f);return row}
 function docPaint(){
  docRevoke();const el=$('#docOverlay');if(!el||!ui.vault||!VLT.key){docClear();return}el.textContent='';const panel=document.createElement('div');panel.className='doc-shell';el.append(panel);
  const data=docData(),ref=currentVaultFolder(),header=document.createElement('header');header.className='doc-header';const back=docButton('←',docBack);back.className='doc-back';back.setAttribute('aria-label',docText('뒤로','Back'));const title=document.createElement('h2');title.id='docOverlayTitle';title.textContent=vaultPage==='folder'&&ref?ref.name:vaultPage==='folders'?'Vault Folder':'Private Vault';header.append(back,title);const manage=docButton('⋮',showVaultTools);manage.className='doc-manage';manage.setAttribute('aria-label',docText('Vault 도구','Vault tools'));header.append(manage);const toggle=docButton(vaultPage==='root'?'Vault Folder':'Vault Note',()=>{vaultPath=[];docFolder='';vaultPage=vaultPage==='root'?'folders':'root';docPaint()});toggle.className='doc-notes';header.append(toggle);panel.append(header);
@@ -7332,7 +7332,7 @@ function docPaint(){
  if(vaultPage==='folders'){for(const f of vaultFolders('')){list.append(vaultFolderRow(f,data));count++}}
  else {if(vaultPage==='folder'&&ref&&ref.docId){for(const f of vaultFolders(ref.docId)){list.append(vaultFolderRow(f,data));count++}}
  const validFolders=new Set(VLT.folders.filter(f=>!f.deleted).map(f=>f.id));const notes=VLT.notes.filter(n=>!n.deleted&&(vaultPage==='root'?(!n.folder||!validFolders.has(n.folder)):(ref&&ref.noteId&&n.folder===ref.noteId))).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));for(const n of notes){list.append(vaultNoteRow(n));count++}
- const folder=vaultPage==='root'?'':(ref&&ref.docId)||null;const files=folder===null?[]:data.files.filter(f=>(f.folder||'')===folder).sort((a,b)=>String(a.name).localeCompare(String(b.name)));for(const f of docVisibleFiles(files)){list.append(vaultFileRow(f));count++}}
+ const folder=vaultPage==='root'?'':(ref&&ref.docId)||null;const files=folder===null?[]:data.files.filter(f=>(f.folder||'')===folder).sort((a,b)=>String(a.photoSetTitle||a.name).localeCompare(String(b.photoSetTitle||b.name)));for(const f of docVisibleFiles(files)){list.append(vaultFileRow(f));count++}}
  if(!count){const empty=document.createElement('div');empty.className='doc-empty';empty.textContent=vaultPage==='folders'?docText('폴더가 없습니다. ＋ 새 폴더를 눌러 만드세요.','No folders yet. Tap New folder.'):docText('아직 노트나 사진이 없습니다.','No notes or photos yet.');list.append(empty)}
  if(vaultPage!=='folders'){
   const actions=document.createElement('div');actions.className='doc-actions';panel.append(actions);
@@ -7422,7 +7422,7 @@ async function docViewPhotos(f){
   docRevoke();epoch=docEpoch;docPreview=true;const el=$('#docOverlay');el.textContent='';
   const panel=document.createElement('div');panel.className='doc-view photo-set-view';const head=document.createElement('div');head.className='doc-view-header';
   const back=docButton('←',docBack);back.className='doc-back';back.setAttribute('aria-label',docText('뒤로','Back'));
-  const title=document.createElement('h3');title.id='docOverlayTitle';title.textContent=f.name;
+  const title=document.createElement('h3');title.id='docOverlayTitle';title.textContent=f.photoSetTitle||f.name;
   const add=docButton(docText('＋ 사진 추가','＋ Add photos'),()=>{
    if(!ui.vault||VLT.key!==vaultKey||!panel.isConnected||docBusy)return;
    const input=document.createElement('input');input.type='file';input.accept='image/*';input.multiple=true;input.style.display='none';panel.append(input);
@@ -7634,20 +7634,55 @@ function inlinePhotoTextFocus(panel,id,kind){
  field.classList.remove('is-empty');field.classList.add('editing');field.focus();const range=document.createRange(),selection=getSelection();range.selectNodeContents(field);range.collapse(false);selection.removeAllRanges();selection.addRange(range);
 }
 function showInlinePhotoActions(panel,file){
- if(!panel.isConnected||!ui.vault||!VLT.key)return;let ov=$('#inlinePhotoActions');if(!ov){ov=document.createElement('div');ov.id='inlinePhotoActions';ov.className='overlay folder-actions-overlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',docText('사진 글쓰기','Photo text'));document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ovCloseUi(ov)}}
+ if(photoDeleteBusy||!panel.isConnected||!ui.vault||!VLT.key)return;let ov=$('#inlinePhotoActions');if(!ov){ov=document.createElement('div');ov.id='inlinePhotoActions';ov.className='overlay folder-actions-overlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',docText('사진 작업','Photo actions'));document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ovCloseUi(ov)}}
  ov.textContent='';const box=document.createElement('div');box.className='folder-actions-box';
- for(const [label,kind] of [[docText('위에 글 쓰기','Write above'),'above'],[docText('아래에 글 쓰기','Write below'),'below'],[docText('취소','Cancel'),'cancel']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{ovCloseUi(ov);if(kind!=='cancel')inlinePhotoTextFocus(panel,file.id,kind)};box.append(b)}ov.append(box);ovOpen(ov)
+ for(const [label,kind] of [[docText('위에 글 쓰기','Write above'),'above'],[docText('아래에 글 쓰기','Write below'),'below'],[docText('사진 삭제','Delete photo'),'delete'],[docText('취소','Cancel'),'cancel']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{ovCloseUi(ov);if(kind==='delete')navAfterHistory(()=>deleteSingleInlinePhoto(panel,file.id));else if(kind!=='cancel')inlinePhotoTextFocus(panel,file.id,kind)};if(kind==='delete')b.classList.add('danger');box.append(b)}ov.append(box);ovOpen(ov)
 }
 function inlinePhotoLongPress(img,panel,file){
  img.dataset.id=file.id;img.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation()},true);img.addEventListener('selectstart',e=>{e.preventDefault();e.stopPropagation()},true);
  img.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.cancelable)e.preventDefault()},{capture:true,passive:false});bindLongPress(img,()=>showInlinePhotoActions(panel,file));
 }
 
+/* Delete one selected photograph, keeping the rest of its encrypted group intact. */
+let photoDeleteBusy=false;
+async function deleteSingleInlinePhoto(panel,id){
+ if(photoDeleteBusy||!panel.isConnected||!ui.vault||!VLT.key)return;
+ const key=VLT.key;
+ const ok=await dlg(docText('이 사진 한 장과 사진의 위·아래 글을 Vault에서 삭제할까요? 다른 사진과 휴대폰 갤러리 원본은 삭제하지 않습니다. 이전 백업에는 남아 있을 수 있습니다.','Delete only this photo and its above/below text from the Vault? Other photos and the original in your gallery will not be deleted. Older backups may still contain it.'),{danger:true,okText:docText('사진 삭제','Delete photo')});
+ if(!ok||!panel.isConnected||!ui.vault||VLT.key!==key||photoDeleteBusy)return;
+ photoDeleteBusy=true;panel.inert=true;let before='',changed=false,ownDocBusy=false;
+ try{
+  if(!await savePhotoTexts(panel)||!panel.isConnected||!ui.vault||VLT.key!==key)return;
+  if(photoTextDirty(panel)&&!await savePhotoTexts(panel))return;
+  if(docBusy){toast(docText('다른 저장이 끝난 뒤 다시 시도해 주세요.','Please wait for the other save to finish.'));return}
+  const data=docData(),victim=data.files.find(x=>x.id===id&&!x.noteAsset&&String(x.mime||'').startsWith('image/'));
+  if(!victim)throw Error('missing photo');const anchor=victim.photoGroup?data.files.find(x=>x.id===victim.photoGroup&&!x.photoGroup&&(x.folder||'')===(victim.folder||'')):victim;
+  if(!anchor)throw Error('missing group');const members=docPhotoMembers(anchor);if(!members.some(x=>x.id===id))throw Error('not a member');
+  const remaining=members.filter(x=>x.id!==id),next=remaining[0]||null,scroll=panel.scrollTop;
+  before=JSON.stringify(data);docBusy=true;ownDocBusy=true;
+  if(victim.id===anchor.id&&next){
+   const title=anchor.photoSetTitle||anchor.name;delete next.photoGroup;next.photoSetTitle=title;
+   // A previously non-first photo did not display legacy caption fallback.
+   if(next.photoBelow===undefined)next.photoBelow='';
+   for(const member of remaining.slice(1))member.photoGroup=next.id;
+  }
+  data.files=data.files.filter(x=>x.id!==id);vaultTouchDocumentDiff(before);
+  if(!await VLT.persist())throw Error('save failed');changed=true;
+  if(!ui.vault||VLT.key!==key||!panel.isConnected)return;
+  if(next){await docViewPhotos(next);if(panel.isConnected){docPreview=false;docPaint()}else{const fresh=$('#docOverlay .photo-set-view');if(fresh)fresh.scrollTop=scroll}}
+  else{docPreview=false;docPaint()}
+  toast(docText('선택한 사진 한 장을 삭제했습니다.','The selected photo was deleted.'));
+ }catch(_){
+  if(!changed&&before&&VLT.key===key)VLT.documents=JSON.parse(before);
+  if(ui.vault&&VLT.key===key)toast(docText('사진을 삭제하지 못했습니다. 기존 사진은 유지됩니다.','Could not delete the photo. Existing photos were retained.'));
+ }finally{if(ownDocBusy)docBusy=false;photoDeleteBusy=false;if(panel.isConnected)panel.inert=false}
+}
+
 async function docChange(fn){if(docBusy||!ui.vault||!VLT.key)return false;docBusy=true;const key=VLT.key;const before=JSON.stringify(docData());try{fn(docData());vaultTouchDocumentDiff(before);const saved=await VLT.persist();if(!saved){if(VLT.key===key)VLT.documents=JSON.parse(before);toast(docText('저장 공간 부족 등으로 저장하지 못했습니다. 기존 데이터는 유지했습니다.','Could not save; prior data was retained.'));return false}try{if(ui.vault&&VLT.key===key&&$('#docOverlay').classList.contains('show'))docPaint()}catch(_){}return true}catch(e){if(VLT.key===key)VLT.documents=JSON.parse(before);toast(docText('저장하지 못했습니다.','Could not save.'));return false}finally{docBusy=false}}
 async function docMenu(item,isFolder){
  const action=await dlg(docText('이름 변경 또는 삭제를 선택하세요.','Rename or delete?'),{okText:docText('이름 변경','Rename'),noText:docText('삭제','Delete')});
  if(action===undefined||!ui.vault||!VLT.key)return;
- if(action){const name=await dlg(docText('새 이름','New name'),{input:true,def:item.name});if(name&&ui.vault&&VLT.key)await docChange(d=>{const x=(isFolder?d.folders:d.files).find(y=>y.id===item.id);if(x)x.name=name.slice(0,100)});return}
+ if(action){const name=await dlg(docText('새 이름','New name'),{input:true,def:item.photoSetTitle||item.name});if(name&&ui.vault&&VLT.key)await docChange(d=>{const x=(isFolder?d.folders:d.files).find(y=>y.id===item.id);if(x){if(!isFolder&&x.photoSetTitle)x.photoSetTitle=name.slice(0,100);else x.name=name.slice(0,100)}});return}
  if(!await dlg(docText(isFolder?'폴더와 그 안의 파일·하위 폴더를 삭제할까요? 이전 기기 백업에는 남아 있을 수 있습니다.':docPhotoMembers(item).length>1?'이 사진 묶음의 사진을 모두 삭제할까요? 이전 기기 백업에는 남아 있을 수 있습니다.':'이 파일을 삭제할까요? 이전 기기 백업에는 남아 있을 수 있습니다.','Permanently delete this item and all grouped photos?'),{danger:true,okText:docText('삭제','Delete')}))return;
  await docChange(d=>{if(isFolder){const ids=new Set([item.id]);let changed=true;while(changed){changed=false;for(const f of d.folders)if(ids.has(f.parent)&&!ids.has(f.id)){ids.add(f.id);changed=true}}d.folders=d.folders.filter(f=>!ids.has(f.id));d.files=d.files.filter(f=>!ids.has(f.folder))}else d.files=d.files.filter(f=>f.id!==item.id&&f.photoGroup!==item.id)});
 }
