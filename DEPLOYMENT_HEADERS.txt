@@ -6,7 +6,7 @@
 # GitHub Pages cannot send any custom response header, so these headers are inert there;
 # v8.5 adds a script frame guard in index.html as the fallback for frame-ancestors.
 
-Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-BGqeYK5Gv6R4JKpCNsP4dga7hEf1RfHwzFvmWx0M+n4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
+Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-++/j7yXAUvEw5g6TaAwMr4xcM8r6Nf7N4pTbakA6/0s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
@@ -19,7 +19,7 @@ Notes:
   If a future version uses getUserMedia, change this to camera=(self).
 - The app allows standard Supabase project HTTPS/WebSocket endpoints. Review and narrow connect-src before adding any other service.
 - Any change to the inline script requires recalculating the CSP SHA-256 hash
-  (tools/patch_index.py does this; the value above is sha256-BGqeYK5Gv6R4JKpCNsP4dga7hEf1RfHwzFvmWx0M+n4=).
+  (tools/patch_index.py does this; the value above is sha256-++/j7yXAUvEw5g6TaAwMr4xcM8r6Nf7N4pTbakA6/0s=).
 
 # (v7.8.4) Update reliability — send these caching headers (also in _headers):
 #   index.html, sw.js, manifest.webmanifest :  Cache-Control: no-cache

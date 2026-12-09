@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ═══════════════════════════════════════════════════════════════
-  SoonNote  —  V8.6.4.16-beta
+  SoonNote  —  V8.6.4.17-beta
   (V6.0 → ... → V6.6 → V6.7 → V6.7.1)
 
 
@@ -326,7 +326,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-BGqeYK5Gv6R4JKpCNsP4dga7hEf1RfHwzFvmWx0M+n4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-++/j7yXAUvEw5g6TaAwMr4xcM8r6Nf7N4pTbakA6/0s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1608,6 +1608,12 @@ html[data-theme="dark"] .photo-set-add{background:#263e34;color:#e1f1e7;border-c
 .doc-photo-summary{display:block;color:var(--muted,var(--text));font-size:.78em}
 .note-photo-summary{flex:none;padding:.12em .5em;color:var(--sub);font-size:.58em;line-height:1.2;overflow-wrap:anywhere}
 .photo-set-summary{padding:0 .8em .35em;color:var(--muted,var(--text));font-size:.75em}
+
+/* Thin, high-contrast photo boundaries, with a little room to distinguish them. */
+:root{--photo-divider:#77716c}html[data-theme="dark"]{--photo-divider:#c3bcb6}
+.photo-set-view .photo-stack-item + .photo-stack-item{border-top:1px solid var(--photo-divider);margin-top:4px;padding-top:4px}
+#edBody img.sn-photo-separator,#edBody a.sn-photo-separator{box-shadow:0 -1px 0 var(--photo-divider);padding-top:5px}
+#edBody hr{border-top:1px solid var(--photo-divider);margin:.35em 0}
 </style>
 </head>
 <body>
@@ -2081,7 +2087,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.6.4.16-beta';
+const APP_VER='8.6.4.17-beta';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -3342,7 +3348,7 @@ function hl(escaped){
 /* ═══════════════ 뒤로 가기 (요구16: Back = 이전 화면) ═══════════════ */
 const OVS=[];
 let suppressPops=0, lastBackHint=0;
-function histPush(){ try{history.pushState({sk:1},'')}catch(e){} }
+function histPush(){ try{history.pushState({sk:1},'');setTimeout(()=>{try{armStandaloneBackWatcher()}catch(_){}},0)}catch(e){} }
 /* (v6.1 버그수정) 예전에는 setTimeout(...,0)으로 suppressPop을 껐는데,
    popstate 이벤트가 그보다 늦게 도착하는 경우가 있어 '내가 부른 back'을
    '사용자가 누른 뒤로가기'로 오인했다.
@@ -3417,7 +3423,8 @@ function closeTopLightPopup(){
    원칙 3) 프로그래밍 열기=open 시 histPush, 프로그래밍 닫기=close 시 histPop(1 slot 소모).
    원칙 4) slot 없는 가상 상태(선택 모드/이미지 선택/보관 모드 진입)만 Back 시 net-0으로 재보상. */
 window.addEventListener('popstate',()=>{
-  if(suppressPops>0){ suppressPops--; clearTimeout(histPop._t);if(!suppressPops&&(!history.state||!history.state.sk))histPush();return }
+  if(pwaRootDraining){pwaRootDraining=false;if(pwaAtFirstScreen()){setTimeout(pwaReleaseAtFirstScreen,0);return}histPush();return}
+  if(suppressPops>0){ suppressPops--; clearTimeout(histPop._t);if(!suppressPops&&(!history.state||!history.state.sk)&&!pwaAtFirstScreen())histPush();return }
 
   /* 1) 가벼운 팝업(각자 slot 보유) — 브라우저가 slot을 이미 소비했으므로 닫기만 */
   if(closeTopLightPopup()){ return }
@@ -3442,13 +3449,13 @@ window.addEventListener('popstate',()=>{
   if(ui.vault){ VLT.exitView(); histPush(); return }
 
   if(previousTabScreen){histPush();restorePreviousTabScreen();return}
-  /* At the first screen there is no previous in-app screen: remain here. */
-  toast(L('첫 화면입니다.','You are on the first screen.'));
-  histPush();
+  /* In an installed app leave its initial history entry to Android Back. */
+  if(pwaAtFirstScreen()){setTimeout(pwaReleaseAtFirstScreen,0);return}
+  toast(L('첫 화면입니다.','You are on the first screen.'));histPush();
 });
 
 /* Preserve one in-app history sentinel even after a chain of programmatic closes. */
-window.addEventListener('popstate',()=>setTimeout(()=>{if(!suppressPops&&(!history.state||!history.state.sk))histPush()},0));
+window.addEventListener('popstate',()=>setTimeout(()=>{if(pwaAtFirstScreen()){pwaReleaseAtFirstScreen();return}if(!suppressPops&&(!history.state||!history.state.sk))histPush()},0));
 
 /* ═══════════════ 공통 다이얼로그 ═══════════════ */
 function dlg(msg,opt={}){
@@ -7483,8 +7490,27 @@ function insertNoteDivider(){
    are skipped by its anti-manipulation intervention. Route that request through the
    existing back handler via the programmatic API, which is not subject to that skip. */
 let standaloneBackWatcher=null;
+/* An installed web app can exit only if Android receives Back at the initial history entry.
+   Do not try window.close(): browsers normally refuse to close user-opened apps. */
+let pwaRootDraining=false;
+function pwaStandalone(){try{return matchMedia('(display-mode: standalone)').matches}catch(_){return false}}
+function pwaAtFirstScreen(){
+ if(!pwaStandalone()||OVS.length||ui.vault||ui.selMode||previousTabScreen)return false;
+ if(typeof selImg!=='undefined'&&selImg)return false;
+ if(LIGHT_POPUPS.some(p=>{const el=$(p.sel);return el&&(p.hidden?!el.classList.contains('hidden'):el.classList.contains('show'))}))return false;
+ const ip=$('#imgPrev');return !ip||ip.classList.contains('hidden');
+}
+function pwaReleaseAtFirstScreen(){
+ if(!pwaAtFirstScreen())return;
+ if(standaloneBackWatcher){try{standaloneBackWatcher.destroy()}catch(_){}standaloneBackWatcher=null}
+ if(suppressPops>0){setTimeout(pwaReleaseAtFirstScreen,75);return}
+ if(pwaRootDraining||!history.state||history.state.snRoot)return;
+ if(history.state.sk){pwaRootDraining=true;try{history.back()}catch(_){pwaRootDraining=false}setTimeout(()=>{pwaRootDraining=false},800)}
+}
+document.addEventListener('soonnote:activity-end',()=>setTimeout(pwaReleaseAtFirstScreen,0));
+
 function armStandaloneBackWatcher(){
- try{if(standaloneBackWatcher||typeof CloseWatcher!=='function'||!matchMedia('(display-mode: standalone)').matches)return;
+ try{if(standaloneBackWatcher||typeof CloseWatcher!=='function'||!pwaStandalone()||pwaAtFirstScreen())return;
   const w=new CloseWatcher();standaloneBackWatcher=w;
   w.onclose=()=>{if(standaloneBackWatcher===w)standaloneBackWatcher=null;try{if(history.state&&history.state.sk)history.back();else window.dispatchEvent(new PopStateEvent('popstate'))}finally{setTimeout(armStandaloneBackWatcher,0)}};
  }catch(_){}
@@ -7990,7 +8016,8 @@ function bootRestoreSession(){
 }
 if(document.readyState==='complete') setTimeout(bootRestoreSession,0);
 else addEventListener('load',()=>setTimeout(bootRestoreSession,0));
-histPush();
+try{if(pwaStandalone())history.replaceState({snRoot:true},'')}catch(_){}
+histPush();setTimeout(pwaReleaseAtFirstScreen,25);
 try{const cap=window.Capacitor,app=cap&&cap.Plugins&&cap.Plugins.App;if(cap&&typeof cap.isNativePlatform==='function'&&cap.isNativePlatform()&&app&&typeof app.addListener==='function'){Promise.resolve(app.addListener('backButton',()=>{try{if(history.state&&history.state.sk)history.back();else window.dispatchEvent(new PopStateEvent('popstate'))}catch(_){window.dispatchEvent(new PopStateEvent('popstate'))}})).catch(()=>{})}}catch(_){}
 /* (v7.11.5) 주소 이전 안내 — 옛 주소(vercel)에서 열었을 때만, 화면 위에 고정 띠 하나. 새 주소가 영구 주소. */
 const HOME_URL='https://soonnote.pages.dev';
