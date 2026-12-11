@@ -6,6 +6,31 @@
 ```
 <!--
 ═══════════════════════════════════════════════════════════════
+  SoonNote  —  V8.7.3
+  V8.7.3 changes  (2026-12-11)  ← 2차 지적 4가지
+   1. 사진 사이 간격 (사용자가 실제로 보는 화면 = '사진 세트' 뷰)
+      8.7.2 는 노트 편집기의 사진 칩(line-height)만 고쳤고, 사진 세트 뷰의
+      .photo-stack-item 은 손대지 않아 사용자 눈에는 그대로였다.
+      이제 .photo-set-view .photo-stack-item + .photo-stack-item 의
+      margin-top/padding-top 을 4px → .9em(약 20px) 로. 사진 사이 35px → 68px.
+      편집기 사진(img.edimg.al-block)도 margin .3em → .75em.
+   2. 폴더 목록 위/아래 여백 불균형
+      원인: .fh-folder 의 min-height:3.45em 이 내용보다 큰 높이를 강제해
+      아래쪽 여백만 커 보였다. 행에 min-height:0 + align-content:center,
+      위/아래 padding 을 동일한 .5em 으로 통일 → 위 13px / 아래 13px.
+   3. 하위 폴더 복사본
+      renderFolderHub 의 arr=ALL_FOLDERS() 가 자식 폴더까지 바깥 목록에 넣어
+      '업무' 안의 '회의' 가 바깥에도 독립 폴더처럼 보였다.
+      검색 중이 아니면 자식 경로 폴더를 목록에서 제외 → 부모 안에서만 보임.
+   4. 복구 키
+      Vault 잠금 화면(#vGate)의 '지금 만들기' 버튼은 잠금 상태에서 동작하지
+      않아 태그만 남았다 → 완전히 제거.
+      설정 → DATA(백업) 의 'Back up / Restore' 바로 아래로 이동,
+      'Not created yet / Already created' 상태 표시 + '키 만들기' 버튼.
+      잠겨 있으면 그 자리에서 비밀번호를 입력받아 발급한다.
+   5. 폴더 화면이 열렸는데 첫 화면 안내문이 비치던 문제도 renderFolderHub 에서 수정.
+
+═══════════════════════════════════════════════════════════════
   SoonNote  —  V8.7.2
   V8.7.2 changes  (2026-12-11)  ← 지적된 4가지 수정
    1. 사진 사이 간격: 8.7.1은 사진 칩의 margin만 바꿔 실제 화면이 그대로였다.
