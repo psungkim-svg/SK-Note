@@ -1,18 +1,22 @@
 <!DOCTYPE html>
 <!--
-  SoonNote  —  V8.7.3
-  V8.7.3 changes  (2026-12-11)  ← 지적된 4가지 수정
-   1. 사진과 사진 사이: 사용자가 실제로 보는 '사진 세트' 화면의 간격을 넓혔다.
-      각 사진 사이 여백 4px → 20px (사진 사이 실제 간격 35px → 68px).
-      노트 편집기의 사진 간격도 .3em → .75em 으로 넓혔다.
-   2. 폴더 위/아래 간격을 똑같이: 아래가 위보다 넓던 원인은 min-height:3.45em 이었다.
-      min-height 를 없애고 위/아래 패딩을 같은 값(.5em)으로 → 위 13px / 아래 13px.
-   3. 하위 폴더 복사본 제거: '업무/회의' 를 만들면 바깥 목록에도 '회의' 가 또 나오던 것을
-      고쳤다. 이제 부모 폴더 안에서만 보인다.
-   4. 복구 키: Vault 잠금 화면에 남아 아무 동작도 않던 태그를 없애고,
-      설정 → DATA(백업) 의 'Back up / Restore' 바로 아래로 옮겼다.
-      상태를 'Not created yet / Already created' 로 표시하고, 누르면 그 자리에서 발급.
-   5. 그 밖의 동작 변화 없음.
+  SoonNote  —  V8.7.4
+  V8.7.4 changes  (2026-12-11)
+   1. [중요] 폴더 안의 폴더가 사라지던 버그 수정.
+      8.7.3 에서 하위 폴더 복사본을 목록에서 숨기는 필터가 반대로 동작해
+      '부모 폴더(업무)'까지 숨기고 '자식(업무/회의)'만 목록에 남겼다.
+      그래서 업무를 열면 하위 폴더가 없다고 나왔다.
+      이제 다른 폴더의 하위 경로인 것만 숨긴다 → 부모는 바깥 목록에 그대로,
+      하위 폴더는 부모 안에서만 보인다. 만들고 닫았다 다시 열어도 유지된다.
+   2. 복구 키가 '비밀번호를 새로 만드는 것'으로 보이던 문제.
+      실제 동작은 지금 비밀번호를 한 번 확인하고 복구 키만 발급하는 것이며
+      비밀번호는 전혀 바뀌지 않는다. 다이얼로그 문구를 이렇게 고쳤다:
+        "지금 쓰고 있는 Vault 비밀번호를 한 번 입력해 주세요.
+         · 비밀번호는 바뀌지 않습니다 (그대로 유지)
+         · 여기서는 복구 키만 새로 만듭니다"
+      설정의 안내문도 "Vault 비밀번호는 바뀌지 않습니다"로 명시.
+      (검증: 복구 키 생성 전후로 비밀번호 지문 동일, 같은 비밀번호로 계속 열림)
+   3. 사진 사이 간격·폴더 위아래 여백은 8.7.3 그대로 유지.
 
   V8.7 changes  (2026-12-11)  ← feature + cleanup release
    1. NEW Vault recovery key (A+B): a key like SOON-7K2Q-9F4M is issued when you
@@ -35,7 +39,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-khPmmUUB9jYmnr6E3na5yNjbp25Bh78G4S2nblm/+60='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-36nWpKn2zesJAK7zMjBVgasUIuaMJoQiTwSgg+F0Wbs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1519,7 +1523,7 @@ html[data-theme="dark"] .photo-set-add{background:#263e34;color:#e1f1e7;border-c
       </div>
       <!-- (v8.7.2) 복구 키는 백업/복구 바로 아래에 — 매번 만드는 것이 아니라 '필요할 때 한 번' 만드는 것 -->
       <div class="setrow" id="stRecoveryRow"><label>🔑 <span id="stRecoveryLabel">복구 키</span></label><span class="hint" id="stRecoveryState" style="flex:1;margin:0 .5em;font-size:.72em"></span><button class="btn" id="stRecoveryBtn">키 만들기</button></div>
-      <div class="hint" id="stRecoveryHint" style="margin:-.4em 0 .5em">Vault 비밀번호를 잊었을 때 이 키로 다시 열 수 있습니다. 키는 이 기기에 저장되지 않으니 종이에 적어 두세요.</div>
+      <div class="hint" id="stRecoveryHint" style="margin:-.4em 0 .5em">🔑 <b>비밀번호를 잊었을 때</b> Vault를 다시 열 수 있는 열쇠입니다. Vault 비밀번호는 <b>바뀌지 않습니다</b>. 키는 기기에 저장되지 않으니 종이에 적어 두세요. (보통 한 번만 만들면 됩니다)</div>
       <div class="btnrow">
         <button class="btn" id="stExportEn" data-i18n="btn_export_en">📤 Share backup file (to Google Drive, email…)</button>
         <button class="btn" id="stImportEn" data-i18n="btn_import_en">📥 Import Notes (from a file)</button>
@@ -1700,7 +1704,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.7.3';
+const APP_VER='8.7.4';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -4708,8 +4712,13 @@ function sortFolderCollection(list){const mode=folderSort(curSettings());return 
 function renderFolderHub(){setFolderHubPage('hub');/* (v8.7.2) 첫 화면 안내문이 폴더 화면 위로 비치지 않게 */{const em=$('#emptyMsg');if(em)em.classList.add('hidden')}threeTabs($('#fhBottomBar'),ui.vault?'vault':'folder');   /* (v7.9.2) */vaultFolderStatus();const sc=curSettings();$('#fhTitle').textContent=ui.vault?'Vault':L('폴더','Folders');$('#fhSearch').placeholder=L('폴더 또는 노트 검색','Search folders or notes');$('#fhSearch').setAttribute('aria-label',$('#fhSearch').placeholder);$('#fhSearchClose').setAttribute('aria-label',L('검색어 지우기','Clear search'));$('#fhSearchClose').title=L('검색어 지우기','Clear search');$('#fhAddInput').placeholder=L('새 폴더 이름','New folder name');$('#fhAddRow').dataset.title=L('새 폴더 만들기','New folder');$('#fhAddSave').textContent=L('추가','Add');$('#fhAddRow').classList.toggle('hidden',!folderHub.addOpen);$('#fhSearchRow').classList.toggle('hidden',ui.vault&&!folderHub.searchOpen);const q=$('#fhSearch').value.trim().toLowerCase(),grid=$('#fhFolderGrid');grid.className='view-grid-s';grid.style.setProperty('--folder-hub-cols',4);   /* (v7.5.3 request 4) folders fixed at 4 per row — normal+Vault */grid.innerHTML='';grid.classList.toggle('fsel-on',!!folderHub.fselOn);renderFolderSelBar();renderAddColors();/* (v8.7.2) 하위 폴더(parent/child)는 바깥 목록에 '복사본'처럼 또 나오면 안 된다.
        검색 중이 아니면 최상위 폴더만 보여주고, 하위 폴더는 부모 안에서만 보인다. */
  let arr=ALL_FOLDERS().filter(f=>!f.deleted);
- if(!q){const isChild=new Set();arr.forEach(f=>{String(folderPathName(f)).split('/').slice(0,-1).forEach((_,i,a)=>{const p=String(folderPathName(f)).split('/').slice(0,i+1).join('/');if(p)isChild.add(p)})});
-   arr=arr.filter(f=>!isChild.has(folderPathName(f)))}
+ if(!q){
+   const allPaths=new Set(arr.map(f=>folderPathName(f)));
+   arr=arr.filter(f=>{const p=folderPathName(f);const parts=p.split('/');
+     /* p 가 다른 폴더 g 의 하위( g + '/' + ... )이면 숨긴다 */
+     for(let i=1;i<parts.length;i++){if(allPaths.has(parts.slice(0,i).join('/')))return false}
+     return true});
+ }
  if(q)arr=arr.filter(f=>folderName(f).toLowerCase().includes(q)||NOTES().some(n=>!n.deleted&&n.folder===f.id&&fHit(n,q)));sortFolderTree(arr,folderSort(curSettings())).forEach(f=>{const b=document.createElement('button');b.type='button';b.className='fh-folder';b.dataset.id=f.id;b.dataset.path=folderPathName(f);b.dataset.depth=String(folderDepth(f));b.style.setProperty('--fdepth',String(folderDepth(f)));b.style.setProperty('--fcbg',folderColorBg(f));const _fh=folderColorHead(f);if(_fh)b.style.setProperty('--fchead',_fh);const count=NOTES().filter(n=>!n.deleted&&n.folder===f.id).length,icon=document.createElement('span'),name=document.createElement('span'),meta=document.createElement('span'),sel=document.createElement('span');sel.className='fsel';sel.textContent='✓';icon.className='fi';icon.innerHTML='<svg class="full-folder-icon" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h12l4 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="var(--fchead,#ffcc56)" stroke="#b47b30" stroke-width="2"/></svg>';name.className='fn';name.innerHTML=folderNameHTML(f);if(folderDepth(f))name.style.paddingLeft=Math.min(6,folderDepth(f)*.9)+'em';name.title=folderName(f);meta.className='fc';meta.textContent=L('노트 '+count+'개',count+' notes')+folderRecentLabel(f.id);b.append(sel,icon,name,meta);if(folderHub.fsel.has(f.id))b.classList.add('fsel-checked');/* (v7.6.9) '노트 N' 블록을 누르면 삭제 선택 모드, 선택 모드에서는 카드 탭 = 토글 */attachFolderCardSelection(b,f.id);grid.append(b)   /* (v7.9.9) 꾹 누르면 선택 모드, '노트:N' 탭 선택은 제거 */});if(!arr.length){const e=document.createElement('div');e.className='fh-empty';e.textContent=q?L('찾는 폴더나 노트가 없습니다.','No matching folders or notes.'):L('아직 폴더가 없습니다. 아래의 ＋로 새 폴더를 만드세요.','No folders yet. Use the + button below to create one.');grid.append(e)}}
 function sortDetailNotes(arr){const sort=folderNoteSort(curSettings());return arr.sort((a,b)=>{if(sort==='color')return(a.color||0)-(b.color||0)||b.updatedAt-a.updatedAt;if(sort==='updated')return(b.pinned?1:0)-(a.pinned?1:0)||b.updatedAt-a.updatedAt;if(sort==='created')return(b.pinned?1:0)-(a.pinned?1:0)||b.createdAt-a.createdAt;if(sort==='title')return(a.title||'').localeCompare(b.title||'',locale());return(b.pinned?1:0)-(a.pinned?1:0)||(a.sortIndex||0)-(b.sortIndex||0)})}
 function hq(txt,q){const raw=esc(txt||'');if(!q)return raw;try{return raw.replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>'<mark>'+m+'</mark>')}catch(_){return raw}}
@@ -7404,7 +7413,9 @@ $('#stRecoveryBtn').onclick=async()=>{
   /* (v8.7.1) 잠겨 있어도 여기서 바로 비밀번호를 받아 복구 키를 만든다 — Vault를 찾아 들어갈 필요 없음 */
   if(!VLT.auth||!(VLT.auth.salt&&(VLT.auth.verifier||VLT.auth.hash))){toast(L('먼저 Vault 비밀번호를 설정하세요.','Set a Vault password first.'));return}
   if(!VLT.key){
-    const pw=await dlg(L('복구 키를 만들려면 Vault 비밀번호를 입력하세요.\n(키는 이 기기에 저장되지 않습니다)','Enter your Vault password to create a recovery key.\n(The key is never stored on this device.)'),{input:true,password:true,okText:L('확인','OK')});
+    /* (v8.7.4) '새 비밀번호를 만드는 것'으로 오해하지 않도록 문구를 분명히 한다.
+       하는 일은 딱 하나: 지금 쓰는 Vault 비밀번호를 한 번 확인하고 복구 키만 발급. 비밀번호는 그대로. */
+    const pw=await dlg(L('지금 쓰고 있는 Vault 비밀번호를 한 번 입력해 주세요.\n\n· 비밀번호는 바뀌지 않습니다 (그대로 유지)\n· 여기서는 복구 키만 새로 만듭니다','Type your CURRENT Vault password to confirm.\n\n· Your password does NOT change.\n· This only creates a recovery key.'),{input:true,password:true,okText:L('확인','OK')});
     if(pw===null||pw===undefined)return;
     const vr=await vaultVerify(String(pw).trim(),VLT.auth);
     if(!vr.ok){toast(L('비밀번호가 틀렸습니다.','Wrong password.'));return}
@@ -7413,8 +7424,8 @@ $('#stRecoveryBtn').onclick=async()=>{
   const had=VLT.hasRecoverySlot();
   const c=await mintAndShowRecoveryKey();
   if(c){
-    toast(had?L('새 복구 키가 발급되었습니다. 이전 키는 더 이상 작동하지 않습니다.','A new recovery key was issued. The previous key no longer works.')
-            :L('복구 키를 만들었습니다. 화면의 키를 꼭 적어 두세요.','Recovery key created. Be sure to write down the key on screen.'));
+    toast(had?L('새 복구 키를 만들었습니다. 비밀번호는 그대로입니다. 이전 키는 이제 안 됩니다.','New recovery key created. Your password is unchanged; the old key no longer works.')
+            :L('복구 키를 만들었습니다. 비밀번호는 그대로입니다. 화면의 키를 꼭 적어 두세요.','Recovery key created. Your password is unchanged. Write the key down.'));
     try{openSettings()}catch(_){}
   }
 };
