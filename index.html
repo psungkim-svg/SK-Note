@@ -1,22 +1,24 @@
 <!DOCTYPE html>
 <!--
-  SoonNote  —  V8.7.4
-  V8.7.4 changes  (2026-12-11)
-   1. [중요] 폴더 안의 폴더가 사라지던 버그 수정.
-      8.7.3 에서 하위 폴더 복사본을 목록에서 숨기는 필터가 반대로 동작해
-      '부모 폴더(업무)'까지 숨기고 '자식(업무/회의)'만 목록에 남겼다.
-      그래서 업무를 열면 하위 폴더가 없다고 나왔다.
-      이제 다른 폴더의 하위 경로인 것만 숨긴다 → 부모는 바깥 목록에 그대로,
-      하위 폴더는 부모 안에서만 보인다. 만들고 닫았다 다시 열어도 유지된다.
-   2. 복구 키가 '비밀번호를 새로 만드는 것'으로 보이던 문제.
-      실제 동작은 지금 비밀번호를 한 번 확인하고 복구 키만 발급하는 것이며
-      비밀번호는 전혀 바뀌지 않는다. 다이얼로그 문구를 이렇게 고쳤다:
-        "지금 쓰고 있는 Vault 비밀번호를 한 번 입력해 주세요.
-         · 비밀번호는 바뀌지 않습니다 (그대로 유지)
-         · 여기서는 복구 키만 새로 만듭니다"
-      설정의 안내문도 "Vault 비밀번호는 바뀌지 않습니다"로 명시.
-      (검증: 복구 키 생성 전후로 비밀번호 지문 동일, 같은 비밀번호로 계속 열림)
-   3. 사진 사이 간격·폴더 위아래 여백은 8.7.3 그대로 유지.
+  SoonNote  —  V8.7.6
+  V8.7.6 changes  (2026-12-11)  ← 사용자가 찾아낸 두 가지 실제 버그
+   1. [버그] 복구 키를 만들 수 없었던 문제.
+      설정 → 복구 키 → 비밀번호 입력 → '거기서 끝', 아무 일도 안 일어났다.
+      원인 두 가지:
+        (a) issueRecoveryKey() 가 필요로 하는 32바이트 키가 '비밀번호를 설정한 직후'에만
+            메모리에 있었고, 앱을 껐다 켜면 사라졌다. 그래서 나중에 만들면 항상 실패.
+        (b) vaultVerify() 가 CryptoKey 만 돌려주고 keyBytes 를 돌려주지 않았다.
+      수정: vaultVerify 가 keyBytes 를 함께 돌려주고, 설정 화면에서 그 값을
+      issueRecoveryKey 에 그대로 넘긴다. 실패하면 조용히 넘어가지 않고 알림을 띄운다.
+      검증: 비밀번호 설정 → 앱 새로고침(=_newKeyBytes 소멸) → 설정에서 Create key
+            → SOON-XXXX-XXXX 카드 표시 ✅
+   2. [보안] 현재 비밀번호를 몰라도 비밀번호를 바꿀 수 있던 문제.
+      예전에는 Vault 가 '잠겨 있을 때만' 현재 비밀번호를 물었다.
+      그래서 Vault 가 열려 있으면(키가 메모리에 있으면) 현재 비밀번호 없이
+      새 비밀번호로 바꿀 수 있었다 → 사용자가 정확히 지적함.
+      수정: 비밀번호가 이미 있으면 '항상' 현재 비밀번호를 먼저 확인한다.
+      검증: 틀린 현재 비번 → 거부("Nothing was changed"), 올바른 현재 비번 → 변경 성공.
+   3. 복구 키 만들 때 다이얼로그 문구: "지금 쓰고 있는 비밀번호를 한 번 입력하세요"
 
   V8.7 changes  (2026-12-11)  ← feature + cleanup release
    1. NEW Vault recovery key (A+B): a key like SOON-7K2Q-9F4M is issued when you
@@ -39,7 +41,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-36nWpKn2zesJAK7zMjBVgasUIuaMJoQiTwSgg+F0Wbs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-N2+DgtxGjUTE0Cg+dw0VKS4JbTXE2AJwIUHOIoPKkKU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1522,7 +1524,7 @@ html[data-theme="dark"] .photo-set-add{background:#263e34;color:#e1f1e7;border-c
         <button class="btn" id="stImport" data-i18n="btn_restore">♻️ Restore (saved backups)</button>
       </div>
       <!-- (v8.7.2) 복구 키는 백업/복구 바로 아래에 — 매번 만드는 것이 아니라 '필요할 때 한 번' 만드는 것 -->
-      <div class="setrow" id="stRecoveryRow"><label>🔑 <span id="stRecoveryLabel">복구 키</span></label><span class="hint" id="stRecoveryState" style="flex:1;margin:0 .5em;font-size:.72em"></span><button class="btn" id="stRecoveryBtn">키 만들기</button></div>
+      <div class="setrow" id="stRecoveryRow"><label>🔑 <span id="stRecoveryLabel">복구 키</span></label><span class="hint" id="stRecoveryState" style="flex:1;margin:0 .5em;font-size:.72em;white-space:nowrap"></span><button class="btn" id="stRecoveryBtn" style="flex:none;white-space:nowrap">키 만들기</button></div>
       <div class="hint" id="stRecoveryHint" style="margin:-.4em 0 .5em">🔑 <b>비밀번호를 잊었을 때</b> Vault를 다시 열 수 있는 열쇠입니다. Vault 비밀번호는 <b>바뀌지 않습니다</b>. 키는 기기에 저장되지 않으니 종이에 적어 두세요. (보통 한 번만 만들면 됩니다)</div>
       <div class="btnrow">
         <button class="btn" id="stExportEn" data-i18n="btn_export_en">📤 Share backup file (to Google Drive, email…)</button>
@@ -1704,7 +1706,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.7.4';
+const APP_VER='8.7.6';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -2712,10 +2714,16 @@ async function vaultVerify(pin,auth){
   }
   if(auth&&auth.v===2&&typeof auth.verifier==='string'){
     const d=await vaultDerive(pin,auth.salt,iter);
-    return eqConst(d.verifier,auth.verifier)?{ok:true,key:await keyFromBytes(d.keyBytes),legacy:false}:{ok:false};
+    /* (v8.7.5) 복구 키 포장에는 '날것의 32바이트'가 필요하다. 예전엔 CryptoKey 만 돌려줘서
+       설정 화면에서 복구 키를 만들 때 항상 실패했다. */
+    return eqConst(d.verifier,auth.verifier)
+      ?{ok:true,key:await keyFromBytes(d.keyBytes),keyBytes:d.keyBytes,legacy:false}
+      :{ok:false};
   }
   const bits=new Uint8Array(await pbkdf2Bits(pin,auth.salt,256,iter));
-  return eqConst(bytesToHex(bits),String((auth&&auth.hash)||''))?{ok:true,key:await keyFromBytes(bits),legacy:true}:{ok:false};
+  return eqConst(bytesToHex(bits),String((auth&&auth.hash)||''))
+    ?{ok:true,key:await keyFromBytes(bits),keyBytes:bits,legacy:true}
+    :{ok:false};
 }
 async function aesEncrypt(key,plainText){
   const iv=crypto.getRandomValues(new Uint8Array(12));
@@ -5875,8 +5883,8 @@ function openSettings(){
     $('#stRecoveryRow').classList.toggle('hidden',false);
     $('#stRecoveryBtn').textContent=!hasPin?L('비밀번호 먼저','Set password first'):(hasSlot?L('새 키','New key'):L('키 만들기','Create key'));
     $('#stRecoveryBtn').disabled=!hasPin;
-    $('#stRecoveryState').textContent=!hasPin?L('Vault 비밀번호가 아직 없습니다','No Vault password yet')
-      :(hasSlot?L('✅ 만들어져 있습니다','Already created'):L('아직 없음','Not created yet'));
+    $('#stRecoveryState').textContent=!hasPin?L('비밀번호 먼저','Password first')
+      :(hasSlot?L('✅ 있음','✅ Created'):L('아직 없음','Not yet'));
     $('#stRecoveryState').style.color=hasSlot?'var(--ok,#2e7d4f)':'var(--muted,var(--sub))';
   }catch(_){}
   if(ui.vault)$('#stVaultAuto').value=VLT.autoLockValue();
@@ -5992,23 +6000,35 @@ async function setVaultPin(pin,silent){
   if(!silent)toast(L('Vault 비밀번호가 설정되었습니다','Vault password set'));
 }
 /* (v8.7) 비밀번호가 정해진 직후 복구 키를 발급하고 '한 번만' 보여준다. 서버·기기에는 저장하지 않는다. */
-async function mintAndShowRecoveryKey(){
+let vaultKeyBytesForRecovery=null;
+async function mintAndShowRecoveryKey(keyBytes){
   try{
-    const code=await VLT.issueRecoveryKey();if(!code)return null;
+    const code=await VLT.issueRecoveryKey(keyBytes);
+    if(!code){
+      /* (v8.7.5) 조용히 실패하면 사용자는 '아무 일도 안 일어난다'고 느낀다 → 반드시 알린다 */
+      toast(L('복구 키를 만들지 못했습니다. Vault 비밀번호를 먼저 설정해 주세요.','Could not create the recovery key. Set the Vault password first.'));
+      return null;
+    }
     await rkShowCard(code,false);return code;
-  }catch(_){return null}
+  }catch(e){
+    toast(L('복구 키를 만들지 못했습니다: ','Could not create the recovery key: ')+(e&&e.message?e.message:'error'));
+    return null;
+  }
 }
 $('#pinSave').onclick=async()=>{
   const a=$('#pinNew').value,b=$('#pinNew2').value;
   if(a.length<8){toast(L('Vault 비밀번호는 8자 이상으로 설정하세요','Use a vault password of at least 8 characters'));return}
   if(a!==b){toast(L('두 값이 다릅니다','The two values differ'));return}
-  /* 기존 암호문은 이전 비밀번호로 먼저 풀어야 새 키로 안전하게 다시 암호화할 수 있다. */
-  if(hasVaultPin()&&VLT.encrypted&&!VLT.key){
-    const old=await dlg(L('현재 비밀번호를 입력하세요 (내용을 새 키로 옮기기 위해 필요합니다)','Enter the current password to re-encrypt the vault'),{input:true,password:true,okText:L('확인','OK')});
+  /* (v8.7.5 FIX) 예전에는 'Vault가 잠겨 있을 때만' 현재 비밀번호를 물었다.
+     그래서 Vault가 열려 있는 상태(=키가 메모리에 있음)에서는 현재 비밀번호를 모르는
+     사람도 새 비밀번호로 그냥 바꿀 수 있었다. → 비밀번호가 이미 있으면 '항상' 먼저 확인한다. */
+  if(hasVaultPin()){
+    const old=await dlg(L('지금 쓰고 있는 Vault 비밀번호를 입력하세요.\n(비밀번호를 바꾸려면 본인 확인이 필요합니다)','Enter your CURRENT Vault password.\n(Confirmation is required to change it.)'),{input:true,password:true,okText:L('확인','OK')});
     if(old===null||old===undefined)return;
-    const vr=await vaultVerify(old,VLT.auth);   /* (v8.4) */
-    if(!vr.ok){toast(L('비밀번호가 틀렸습니다','Wrong password'));return}
-    if(!(await VLT.decryptInto(vr.key))){toast(L('내용을 열 수 없습니다. Vault 데이터는 바꾸지 않았습니다.','Could not decrypt; the vault was not changed.'));return}
+    const vr=await vaultVerify(old,VLT.auth);
+    if(!vr.ok){toast(L('현재 비밀번호가 틀렸습니다. 비밀번호를 바꾸지 않았습니다.','Wrong current password. Nothing was changed.'));return}
+    /* 열려 있지 않다면 이 기회에 열어 둔다 (새 키로 다시 암호화하는 데 필요) */
+    if(!VLT.key && !(await VLT.decryptInto(vr.key))){toast(L('내용을 열 수 없습니다. Vault 데이터는 바꾸지 않았습니다.','Could not decrypt; the vault was not changed.'));return}
   }
   try{
     const had=hasVaultPin();
@@ -7249,7 +7269,10 @@ const VLT={
      초기화 직전: 복구 키로 스냅샷(암호문)을 암호화 → sk.vr.snap
      둘 다 IndexedDB에도 백업된다. 기기 저장소를 비워도 선택한 폴더의 백업 파일에서 되살릴 수 있다. */
   async issueRecoveryKey(keyBytes){
-    /* keyBytes: 방금 PBKDF2로 만든 32바이트. 라이브 CryptoKey는 non-extractable 그대로 둔다. */
+    /* keyBytes: PBKDF2 로 얻은 32바이트(이번에 검증한 비밀번호의 것, 또는 방금 설정한 것).
+       (v8.7.5 FIX) 예전에는 _newKeyBytes 만 썼는데, 그 값은 비밀번호를 '설정한 직후'에만
+       존재하고 지워진다. 그래서 나중에 설정 화면에서 복구 키를 만들면 조용히 null 을
+       돌려주고 아무 일도 일어나지 않았다(사용자: "암호 넣었더니 거기서 끝"). */
     const kb=keyBytes||this._newKeyBytes;
     if(!kb||kb.length!==32||!this.auth) return null;
     const code=rkGen();
@@ -7419,10 +7442,14 @@ $('#stRecoveryBtn').onclick=async()=>{
     if(pw===null||pw===undefined)return;
     const vr=await vaultVerify(String(pw).trim(),VLT.auth);
     if(!vr.ok){toast(L('비밀번호가 틀렸습니다.','Wrong password.'));return}
+    /* (v8.7.5) 방금 검증한 비밀번호의 32바이트를 복구 키 포장에 그대로 쓴다 */
+    vaultKeyBytesForRecovery=vr.keyBytes||null;
     if(!(await VLT.decryptInto(vr.key))){toast(L('Vault를 열지 못했습니다.','Could not open the Vault.'));return}
   }
   const had=VLT.hasRecoverySlot();
-  const c=await mintAndShowRecoveryKey();
+  const c=await mintAndShowRecoveryKey(vaultKeyBytesForRecovery);
+  try{if(vaultKeyBytesForRecovery)vaultKeyBytesForRecovery.fill(0)}catch(_){}
+  vaultKeyBytesForRecovery=null;
   if(c){
     toast(had?L('새 복구 키를 만들었습니다. 비밀번호는 그대로입니다. 이전 키는 이제 안 됩니다.','New recovery key created. Your password is unchanged; the old key no longer works.')
             :L('복구 키를 만들었습니다. 비밀번호는 그대로입니다. 화면의 키를 꼭 적어 두세요.','Recovery key created. Your password is unchanged. Write the key down.'));

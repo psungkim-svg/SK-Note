@@ -6,6 +6,30 @@
 ```
 <!--
 ═══════════════════════════════════════════════════════════════
+  SoonNote  —  V8.7.6
+  V8.7.6 changes  (2026-12-11)
+   1. [BUG] 복구 키 생성 실패 (설정 → 복구 키 → 비밀번호 → 아무 일 없음)
+      - issueRecoveryKey() 는 32바이트 원본 키가 필요한데, 그 값은 setVaultPin 직후
+        메모리(VLT._newKeyBytes)에만 있었고 persist 후 지워졌다(_newKeyBytes.fill(0)).
+      - vaultVerify() 는 {ok,key} 만 돌려주고 keyBytes 를 돌려주지 않았다.
+      - 수정: vaultVerify 가 keyBytes 를 반환, 설정 버튼이 vaultKeyBytesForRecovery 에
+        담아 mintAndShowRecoveryKey → issueRecoveryKey 로 전달. 실패 시 toast 로 알림.
+      - 재현 테스트: setVaultPin → reload → openSettings → #stRecoveryBtn →
+        'password12345' → 카드 SOON-XXXX 표시 확인.
+   2. [SECURITY] Vault 가 열려 있을 때 현재 비밀번호 없이 변경 가능
+      - 기존 조건: if(hasVaultPin()&&VLT.encrypted&&!VLT.key) → 잠겼을 때만 확인
+      - 수정: if(hasVaultPin()) → 항상 현재 비밀번호 확인
+      - 검증: 오답 → 'Wrong current password. Nothing was changed.'
+              정답 → 이전 비번 무효, 새 비번 작동.
+
+═══════════════════════════════════════════════════════════════
+  SoonNote  —  V8.7.5
+  V8.7.5 changes  (2026-12-11)
+   1. 설정 → DATA 의 복구 키 줄이 'Not created / yet' 로 두 줄 접히던 것을
+      한 줄로 정리 (white-space:nowrap, 상태 문구 축약).
+   2. 동작 변화 없음.
+
+═══════════════════════════════════════════════════════════════
   SoonNote  —  V8.7.4
   V8.7.4 changes  (2026-12-11)
    1. [CRITICAL] 폴더 안의 폴더가 보이지 않던 버그
