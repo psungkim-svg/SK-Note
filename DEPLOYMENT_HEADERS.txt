@@ -1,12 +1,19 @@
-# Recommended production HTTP response headers for index.html
+# Recommended production HTTP response headers for index.html (v8.7)
 #
-# index.html has a baseline CSP meta. Send this stronger HTTP header too,
+# index.html keeps a baseline CSP <meta>. Send this stronger HTTP header too,
 # because browsers ignore frame-ancestors when it comes from a meta element.
 # The same policy is in _headers (Cloudflare Pages / Netlify).
-# GitHub Pages cannot send any custom response header, so these headers are inert there;
-# v8.5 adds a script frame guard in index.html as the fallback for frame-ancestors.
+# GitHub Pages cannot send custom response headers; the script frame guard in
+# index.html remains the fallback there (and _headers/.nojekyll are inert).
+#
+# ★ CSP hash changed in v8.6.4.19 — the inline script was patched.
+#   Old: sha256-1O1xop1+KBFnm/RJKUp+K+aSaGy6K1ETkecEF/yN/RU=
+#   New: sha256-p7F0SlzAIQO/YEqiwR0qVV6ircpCHd1LJLMMNUL9+tY=
+#   If you patch index.html again, recompute with tools/patch_index.py and update
+#   BOTH the <meta> CSP and this header, or the app will not boot on hosts that
+#   send the header (script-src blocks everything, including the app itself).
 
-Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-1O1xop1+KBFnm/RJKUp+K+aSaGy6K1ETkecEF/yN/RU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
+Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-p7F0SlzAIQO/YEqiwR0qVV6ircpCHd1LJLMMNUL9+tY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
@@ -14,15 +21,10 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 Notes:
 - Enable HSTS only after confirming every required subdomain is HTTPS-ready.
-- (v8.4) camera=(self) — the app no longer calls the camera API. The photo-link feature only
-  opens the system photo picker through <input type="file">, which camera=(self) does not block.
-  If a future version uses getUserMedia, change this to camera=(self).
-- The app allows standard Supabase project HTTPS/WebSocket endpoints. Review and narrow connect-src before adding any other service.
-- Any change to the inline script requires recalculating the CSP SHA-256 hash
-  (tools/patch_index.py does this; the value above is sha256-1O1xop1+KBFnm/RJKUp+K+aSaGy6K1ETkecEF/yN/RU=).
-
-# (v7.8.4) Update reliability — send these caching headers (also in _headers):
-#   index.html, sw.js, manifest.webmanifest :  Cache-Control: no-cache
-#   icons/*, vendor/*                        :  Cache-Control: public, max-age=31536000
-# Without "no-cache" on index.html / sw.js, a hosting/CDN may keep serving the previous
-# version for hours and the app shows the old version number after an update.
+- connect-src allows the standard Supabase HTTPS/WebSocket endpoints. Review and
+  narrow it before adding any other service.
+- Cache-Control guidance for update reliability:
+    index.html, sw.js, manifest.webmanifest : Cache-Control: no-cache
+    icons/*, vendor/*                       : Cache-Control: public, max-age=31536000, immutable
+  Without "no-cache" on index.html / sw.js, a CDN may keep serving the previous
+  version for hours and the app shows the old version number after an update.

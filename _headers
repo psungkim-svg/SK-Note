@@ -1,9 +1,15 @@
+# SoonNote — Cloudflare Pages / Netlify response headers
+# GitHub Pages ignores this file; use DEPLOYMENT_HEADERS.txt there (it cannot send headers either).
+
+# v8.7: index.min.html carries its own <meta> CSP hash (tools/build.py recomputes it).
+#       If you deploy index.min.html under Cloudflare/Netlify, replace the sha256 below
+#       with the one printed by tools/build.py, otherwise the minified script is blocked.
 /*
-  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-1O1xop1+KBFnm/RJKUp+K+aSaGy6K1ETkecEF/yN/RU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-p7F0SlzAIQO/YEqiwR0qVV6ircpCHd1LJLMMNUL9+tY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
 
 /index.html
   Cache-Control: no-cache
@@ -15,7 +21,7 @@
   Cache-Control: no-cache
 
 /icons/*
-  Cache-Control: public, max-age=31536000
+  Cache-Control: public, max-age=31536000, immutable
 
 /vendor/*
-  Cache-Control: public, max-age=31536000
+  Cache-Control: public, max-age=31536000, immutable
