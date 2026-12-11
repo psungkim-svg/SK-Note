@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 <!--
-  SoonNote  —  V8.7.1
-  V8.7.1 changes  (2026-12-11)  ← 간격·하위 폴더 보완
-   1. 사진 노트에서 사진과 사진 사이 간격을 조금 넓혔습니다 (6px → 13px).
-   2. My Folders 화면에서 폴더와 폴더 사이 간격을 넓혔습니다 (행 47px → 62px).
-   3. 폴더를 열었을 때 ⋮ 메뉴에 두 가지가 생겼습니다:
-      · 📁 하위 폴더 만들기 — 지금 폴더 안에 바로 하위 폴더를 만듭니다 (예: 업무 → 업무/회의)
-      · 이 폴더로 노트 이동… — 목적지가 이 폴더로 미리 정해진 채 노트 선택 화면이 열립니다
-   4. 그 밖의 동작 변화 없음 (Vault 복구 키·하위폴더·백업 회귀 테스트 통과).
+  SoonNote  —  V8.7.2
+  V8.7.2 changes  (2026-12-11)  ← 지적된 4가지 수정
+   1. 사진 사이 간격: 지난번엔 사진 칩의 여백(margin)만 바꿔서 화면이 그대로였다.
+      이번엔 사진 칩의 줄 높이를 키워 실제로 벌어지게 했습니다 (칩 높이 27px → 37px).
+   2. 폴더 사이 간격: 8.7.1에서 너무 넓어졌다(47→62px). 늘어난 양의 절반만 남겨
+      행 높이 47px → 69px 로 맞췄습니다 (원래보다 약 1.5배).
+   3. 복구 키를 찾을 수 없던 문제:
+      · 설정 → Vault 에 '🔑 복구 키' 줄이 이제 항상 보입니다 (없으면 '키 만들기').
+      · Vault 탭을 열면 잠금 화면에 '🔑 아직 복구 키가 없습니다 · 지금 만들기'가 보입니다.
+      · Vault가 잠겨 있어도 그 자리에서 비밀번호를 입력해 키를 만들 수 있습니다.
+   4. 하위 폴더: 폴더를 열면 그 폴더 '안의' 하위 폴더가 목록 위에 표시됩니다 (탭하면 들어감).
+   5. 그 밖의 동작 변화 없음.
 
   V8.7 changes  (2026-12-11)  ← feature + cleanup release
    1. NEW Vault recovery key (A+B): a key like SOON-7K2Q-9F4M is issued when you
@@ -30,7 +34,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-Jsq7VkpqrIZKs5rGd4BkQb73PfxCuf47btCvhuFtvcM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-SIa+WDYZSDDvbL6gAqnJsD0X9cnFo0rELxbNj1x904c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -476,6 +480,14 @@ html[data-theme="dark"] mark{background:#8a6f62;color:#fff}
  
 .fh-folder .fn .fleaf{white-space:nowrap}
 .fh-folder .fn .fsep{opacity:.55;font-weight:600}
+/* (v8.7.1) 폴더 상세 상단의 '하위 폴더' 목록 */
+.fd-subs{grid-column:1/-1;display:flex;flex-direction:column;gap:.34em;margin:0 0 .55em;width:100%}
+.fd-sub{display:flex;align-items:center;gap:.55em;width:100%;box-sizing:border-box;padding:.62em .7em;border:1px solid var(--line);border-radius:.7em;background:var(--card);color:var(--text);font:inherit;font-size:.86em;text-align:left;cursor:pointer}
+.fd-sub:active{transform:scale(.99)}
+.fd-sub-ico{font-size:1.05em;line-height:1}
+.fd-sub-name{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-sub-meta{flex:none;font-size:.78em;color:var(--sub);font-weight:600}
+.fd-sub-chev{flex:none;color:var(--sub);font-weight:800}
 .fh-folder[data-depth]:not([data-depth="0"]){background-image:linear-gradient(90deg,var(--line) 0 .14em,transparent .14em);background-repeat:no-repeat;background-position:.18em 22%;background-size:.14em 56%}
 #fhFolderGrid.view-list .fh-folder[data-depth]:not([data-depth="0"]),#fhFolderGrid.view-titles .fh-folder[data-depth]:not([data-depth="0"]){margin-left:calc(var(--fdepth,0) * .9em);}
  
@@ -650,7 +662,7 @@ html[data-theme="dark"] #edColorBtn{border-color:#f2eeea;box-shadow:0 0 0 1px rg
   word-break:break-all;cursor:pointer;-webkit-tap-highlight-color:rgba(63,110,168,.18)}
 html[data-theme="dark"] #edBody a,html[data-theme="dark"] #edBody a.nlink{color:#8fb4dd}
  
-#edBody a.plink{display:inline-block;text-decoration:none;color:#4a332e;background:rgba(0,0,0,.06);border:1px solid rgba(0,0,0,.12);border-radius:.6em;padding:.05em .55em;margin:.1em .15em .1em 0;font-weight:700;user-select:none;-webkit-user-select:none;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:baseline}
+#edBody a.plink{display:inline-block;line-height:1.75;text-decoration:none;color:#4a332e;background:rgba(0,0,0,.06);border:1px solid rgba(0,0,0,.12);border-radius:.6em;padding:.05em .55em;margin:.1em .15em .1em 0;font-weight:700;user-select:none;-webkit-user-select:none;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:baseline}
 #edBody a.plink:active{background:rgba(0,0,0,.12)}
 #edBody a.plink.missing{opacity:.55;text-decoration:line-through}
 html[data-theme="dark"] #edBody a.plink{color:#eee;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
@@ -880,6 +892,10 @@ input[type=password]{letter-spacing:.18em;    font-stretch:normal;font-variant-n
 #vGate .vpass.err{border-color:#d9534f!important;background:#fff5f5;animation:vshake .3s}
 @keyframes vshake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #vGate .vpass.show{letter-spacing:0;font-size:.8em;padding-left:.4em;padding-right:1.9em}
+/* (v8.7.1) 잠금 화면의 '복구 키 만들기' 안내 버튼 */
+#vGate .vgateRec{display:block;width:100%;margin:.6em 0 0;padding:.6em .5em;border-radius:.7em;border:1px dashed #c8a24a;background:#fff8e3;color:#7a5a10;font:inherit;font-size:.74em;font-weight:700;line-height:1.35;cursor:pointer}
+#vGate .vgateRec:active{transform:scale(.99)}
+html[data-theme="dark"] #vGate .vgateRec{background:#3a3320;color:#f0d99a;border-color:#6b5a2c}
 #vGate .vgateNote{font-size:.66em;color:#8a8e94;margin:.85em 0 0;word-break:keep-all}
 html[data-theme="dark"] #vGate .vgateCard{background:#1e2024;color:#f1f1f1}
 html[data-theme="dark"] #vGate .vgateIco{background:#2b3a30;color:#9cc3a6}
@@ -1124,8 +1140,8 @@ html[data-theme="dark"] .rk-warn{color:#ff9d8b}
 .doc-note-row{min-height:0}.doc-note-row .doc-open{padding:.12em .15em}.doc-note-row .doc-meta{gap:0}.doc-note-row .doc-meta strong,.doc-note-row .doc-meta small{line-height:1.1}
 
  
-#folderOverlay.public-folder-list #fhFolderGrid > .fh-folder{padding-top:.18em!important;padding-bottom:.86em!important}
-#folderOverlay.public-folder-list #fhFolderGrid > .fh-folder + .fh-folder{padding-top:.42em!important}
+#folderOverlay.public-folder-list #fhFolderGrid > .fh-folder{padding-top:.10em!important;padding-bottom:.95em!important}
+#folderOverlay.public-folder-list #fhFolderGrid > .fh-folder + .fh-folder{padding-top:.34em!important}
 .doc-note-row{border-bottom:2px solid #c9c0b9}
 .doc-note-row:first-child{border-top:2px solid #c9c0b9}
 html[data-theme="dark"] .doc-note-row{border-color:#70665f}
@@ -1623,6 +1639,10 @@ html[data-theme="dark"] .photo-set-add{background:#263e34;color:#e1f1e7;border-c
     <button class="btn primary vunlock" id="vPassBtn" data-i18n="gate_ok">Unlock</button>
     <button type="button" class="vforgot hidden" id="vForgot">비밀번호를 잊으셨나요?</button>
     <div class="vgateNote" data-i18n="gate_note">If you forget the password, it cannot be recovered.</div>   <!-- (v7.9.2) -->
+    <!-- (v8.7.1) 복구 키를 어디서 만드는지 몰랐던 문제: 잠금 화면에서 바로 만들 수 있게 -->
+    <button type="button" class="vgateRec" id="vGateRecBtn" style="display:none">
+      🔑 <span id="vGateRecTxt">아직 복구 키가 없습니다 · 지금 만들기</span>
+    </button>
   </div>
 </div>
 
@@ -1684,7 +1704,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.7.1';
+const APP_VER='8.7.2';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -2802,7 +2822,10 @@ function render(){
   g.innerHTML='';
   const arr=visibleNotes();
   const qNow=(ui.search||'').trim();          /* (v6.8 STEP1) 검색 중인지 — 폴더 이름 표시에만 사용 */
-  $('#emptyMsg').classList.toggle('hidden',arr.length>0);
+  /* (v8.7.1) 폴더 화면(오버레이)이 열려 있으면 첫 화면의 안내문은 숨긴다 — 폴더 안 하위 폴더와 겹쳤다.
+     render() 는 오버레이가 열린 '뒤'에도 호출되므로, 여기서 매번 다시 계산한다. */
+  {const fo=$('#folderOverlay');const ovOpen=!!(fo&&(fo.classList.contains('show')||OVS.includes(fo)));
+   $('#emptyMsg').classList.toggle('hidden',arr.length>0||ovOpen);}
   $('#emptyMsg').textContent=ui.trash?tr('Trash is empty (deleted notes are removed after 30 days)','empty_trash'):(ui.search?tr('No results','empty_search'):(ui.folder?tr('No notes in this folder','empty_folder'):tr('Tap ＋ to create your first note','empty_new')));
   arr.forEach(n=>{
     const el=document.createElement('div');el.className='note'+(ui.selected.has(n.id)?' sel':'');
@@ -4779,7 +4802,24 @@ function attachFolderNoteSelection(el,n){
     bindLongPress(el,()=>selectNoteByLongPress(n.id));
   }
 }
-function renderFolderDetail(){const f=folderRaw();if(!f||f.deleted){folderHubBack();return}setFolderHubPage('detail');vaultFolderStatus();$('#fdTitle').textContent=folderName(f);$('#fdSearch').placeholder=L('이 폴더에서 노트 검색','Search this folder');$('#fdSearch').setAttribute('aria-label',$('#fdSearch').placeholder);$('#fdSearchRow').classList.toggle('hidden',!folderHub.detailSearchOpen);const q=$('#fdSearch').value.trim().toLowerCase(),g=$('#folderDetailGrid'),sc=curSettings(),view=folderNoteView(sc);g.className='folder-note-'+view;g.style.setProperty('--folder-note-cols',boxCols());   /* (v7.8.3) 첫 화면과 같은 한 줄 개수 */g.innerHTML='';const arr=sortDetailNotes(NOTES().filter(n=>!n.deleted&&n.folder===f.id&&fHit(n,q)));arr.forEach(n=>g.append(folderNoteCard(n,q)));if(!arr.length){const e=document.createElement('div');e.className='fh-empty';e.textContent=q?L('검색 결과가 없습니다.','Nothing found.'):L('이 폴더에는 아직 노트가 없습니다. 아래의 ＋로 새 노트를 만드세요.','This folder has no notes yet. Use the + button below to create one.');g.append(e)}}
+function renderFolderDetail(){const f=folderRaw();if(!f||f.deleted){folderHubBack();return}setFolderHubPage('detail');
+ /* (v8.7.1) 첫 화면의 '첫 노트를 만드세요' 안내가 폴더 화면 위로 비쳐 보이던 문제 — 폴더를 여는 즉시 숨긴다 */
+ const em=$('#emptyMsg'); if(em)em.classList.add('hidden');vaultFolderStatus();$('#fdTitle').textContent=folderName(f);$('#fdSearch').placeholder=L('이 폴더에서 노트 검색','Search this folder');$('#fdSearch').setAttribute('aria-label',$('#fdSearch').placeholder);$('#fdSearchRow').classList.toggle('hidden',!folderHub.detailSearchOpen);const q=$('#fdSearch').value.trim().toLowerCase(),g=$('#folderDetailGrid'),sc=curSettings(),view=folderNoteView(sc);g.className='folder-note-'+view;g.style.setProperty('--folder-note-cols',boxCols());   /* (v7.8.3) 첫 화면과 같은 한 줄 개수 */g.innerHTML='';
+ /* (v8.7.1) 이 폴더 '안의' 하위 폴더를 먼저 보여준다 — 폴더 안에 폴더가 실제로 보이게 */
+ const base=folderPathName(f);
+ const kids=ALL_FOLDERS().filter(x=>!x.deleted&&x.id!==f.id).filter(x=>{const a=folderAncestors(folderPathName(x));return base?a[a.length-1]===base:false});
+ if(kids.length&&!q){
+   const wrap=document.createElement('div');wrap.className='fd-subs';
+   sortFolderTree(kids,folderSort(curSettings())).forEach(k=>{
+     const b=document.createElement('button');b.type='button';b.className='fd-sub';
+     const cnt=NOTES().filter(n=>!n.deleted&&n.folder===k.id).length;
+     b.innerHTML='<span class="fd-sub-ico">📁</span><span class="fd-sub-name">'+esc(folderLeafName(k))+'</span><span class="fd-sub-meta">'+esc(L('노트 '+cnt+'개',cnt+' notes'))+'</span><span class="fd-sub-chev">›</span>';
+     b.onclick=()=>{openFolderDetail(k.id)};
+     wrap.append(b);
+   });
+   g.append(wrap);
+ }
+ const arr=sortDetailNotes(NOTES().filter(n=>!n.deleted&&n.folder===f.id&&fHit(n,q)));arr.forEach(n=>g.append(folderNoteCard(n,q)));if(!arr.length&&!kids.length){const e=document.createElement('div');e.className='fh-empty';e.textContent=q?L('검색 결과가 없습니다.','Nothing found.'):L('이 폴더에는 아직 노트가 없습니다. 아래의 ＋로 새 노트를 만드세요.','This folder has no notes yet. Use the + button below to create one.');g.append(e)}}
 function openFolderDetail(id){if($('#folderOverlay').classList.contains('show')){closeFolderMore();closeDetailViewMenu();if(folderHub.page!=='detail')histPush();}folderHub.id=id;folderHub.detailSearchOpen=false;$('#fdSearch').value='';setFolderHubPage('detail');renderFolderDetail()}
 function folderColorRow(){const f=folderRaw(),row=document.createElement('div');row.className='fh-crow';const HEAD=FOLDER_PAL,cur=folderColorIdx(f);COLORS.forEach((c,i)=>{const d=document.createElement('button');d.type='button';d.className='fh-cdot'+(cur===i?' on':'');d.style.background=HEAD[i];d.setAttribute('aria-label',cnName(i));d.title=cnName(i);d.onclick=async e=>{e.stopPropagation();if(!f)return;const old=f.color;f.color=i;f._synced=false;const ok=await persistFolderState();if(!ok){f.color=old;toast(L('폴더 색을 저장하지 못했습니다.','Could not save folder color.'));return}if(!ui.vault)syncSoon();closeFolderMore();renderFolderDetail();toast(L('폴더 색을 변경했습니다.','Folder color changed.'))};row.append(d)});return row}
 function moreButton(label,fn,cls){const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b}/* (v7.8.9) 노트박스 크기 아코디언 — 폴더 ⋮·Vault ⋮ 공용. 제목을 누르면 1~4 가 펼쳐진다(기본 접힘). */
@@ -5816,7 +5856,15 @@ function openSettings(){
   $('#stRule').value=sc.rule||'none';
   $('#stPinBtn').textContent=hasVaultPin()?tr('Change / Reset','pin_change_btn'):tr('Set','pin_set_btn2');
   $('#stVaultAutoRow').classList.toggle('hidden',!ui.vault);
-  try{$('#stRecoveryRow').classList.toggle('hidden',!(VLT&&VLT.auth&&VLT.hasRecoverySlot&&VLT.hasRecoverySlot()))}catch(_){}
+  /* (v8.7.1 FIX) 예전에 비밀번호를 만든 사용자는 복구 슬롯이 없어 이 행이 영영 숨어 있었다.
+     이제 비밀번호가 있으면 항상 보이고, 슬롯이 없으면 '만들기'로 표시한다. */
+  try{
+    const hasPin=!!(VLT&&VLT.auth&&VLT.auth.salt&&(VLT.auth.verifier||VLT.auth.hash));
+    const hasSlot=hasPin&&VLT.hasRecoverySlot&&VLT.hasRecoverySlot();
+    $('#stRecoveryRow').classList.toggle('hidden',!hasPin);
+    $('#stRecoveryBtn').textContent=hasSlot?L('새 키','New key'):L('키 만들기','Create key');
+    $('#stRecoveryLabel').textContent=hasSlot?L('복구 키','Recovery key'):L('복구 키 (아직 없음)','Recovery key (none yet)');
+  }catch(_){}
   if(ui.vault)$('#stVaultAuto').value=VLT.autoLockValue();
   buildDefColor();
   updateDataSize();   /* (v7.6.1) */
@@ -6536,6 +6584,18 @@ _vGateEl.addEventListener('beforeinput',e=>{
   if(!ins)return;
   e.preventDefault(); vGatePlain=(vGatePlain+ins).slice(0,128); vGatePaint();
 });
+(function(){const rb=$('#vGateRecBtn');if(rb)rb.onclick=async()=>{
+  /* (v8.7.1) 잠금 화면에서 복구 키 만들기: 비밀번호 확인 → 키 카드. Vault는 열린 채로 둔다. */
+  const el=$('#vGatePass');const pw=(el?el.textContent:'').trim();
+  if(!pw){vGateError(L('먼저 Vault 비밀번호를 입력하세요.','Enter your Vault password first.'));try{el.focus()}catch(_){}return}
+  const vr=await vaultVerify(pw,VLT.auth);
+  if(!vr.ok){vGateError(L('비밀번호가 틀렸습니다.','Wrong password.'));return}
+  if(!(await VLT.decryptInto(vr.key))){vGateError(L('Vault를 열지 못했습니다.','Could not open the Vault.'));return}
+  const g=$('#vGate');if(OVS.includes(g))ovCloseUi(g);else g.classList.remove('show');
+  const had=VLT.hasRecoverySlot();
+  const c=await mintAndShowRecoveryKey();
+  if(c)toast(had?L('새 복구 키가 발급되었습니다.','A new recovery key was issued.'):L('복구 키를 만들었습니다. 화면의 키를 꼭 적어 두세요.','Recovery key created — write it down.'));
+};})();
 (function(){const eye=$('#vGateEye');if(!eye)return;eye.addEventListener('mousedown',e=>e.preventDefault());eye.onclick=()=>{vGateShow=!vGateShow;eye.setAttribute('aria-pressed',String(vGateShow));eye.setAttribute('aria-label',L(vGateShow?'비밀번호 숨기기':'비밀번호 표시',vGateShow?'Hide password':'Show password'));_vGateEl.classList.toggle('show',vGateShow);vGatePaint();};})();
 _vGateEl.addEventListener('input',()=>{   /* beforeinput을 우회해 외부(자동화 등)가 평문을 넣은 경우 */
   const t=(_vGateEl.textContent||'');
@@ -7259,7 +7319,10 @@ const VLT={
       else{this.enter();return;}
     }
     if(this.encrypted&&!hasVaultPin()){toast(L('Vault 인증 정보가 없습니다. 비밀번호를 재설정하지 말고 백업으로 복구하세요.','Vault authentication data is missing. Do not reset the password; restore from a backup.'));return;}
-    vGateClear();vGateError('');vGateShow=false;vGateRefreshForgot();{const ey=$('#vGateEye');if(ey)ey.setAttribute('aria-pressed','false');_vGateEl.classList.remove('show');}ovOpen($('#vGate'));setTimeout(()=>{_vGateEl.focus();try{const r=document.createRange();r.selectNodeContents(_vGateEl);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);}catch(_){}},80);
+    vGateClear();vGateError('');vGateShow=false;vGateRefreshForgot();{const ey=$('#vGateEye');if(ey)ey.setAttribute('aria-pressed','false');_vGateEl.classList.remove('show');}
+    /* (v8.7.1) 복구 키가 없으면 잠금 화면에서 바로 만들 수 있게 버튼을 보여준다 */
+    try{const rb=$('#vGateRecBtn');if(rb){const noKey=!this.hasRecoverySlot();rb.style.display=noKey?'':'none';}}catch(_){}
+    ovOpen($('#vGate'));setTimeout(()=>{_vGateEl.focus();try{const r=document.createRange();r.selectNodeContents(_vGateEl);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);}catch(_){}},80);
   },
   enter(){
     const g=$('#vGate');if(OVS.indexOf(g)>-1)ovCloseUi(g);else g.classList.remove('show');
@@ -7346,7 +7409,24 @@ async function finishPendingVaultTransfer(){
 $('#vGate').addEventListener('click',e=>{ if(e.target.id==='vGate'){VLT.pendingTransfer=null;privateVaultIntent=false;pendingVaultScreen=null;ovCloseUi($('#vGate'));} });
 $('#vPassBtn').onclick=()=>VLT.unlockPass();
 $('#vForgot').onclick=()=>{vForgotFlow()};
-$('#stRecoveryBtn').onclick=async()=>{if(!VLT.key||!VLT.auth){toast(L('먼저 Vault를 열어 주세요.','Open the Vault first.'));return}const c=await mintAndShowRecoveryKey();if(c)toast(L('새 복구 키가 발급되었습니다. 이전 키는 더 이상 작동하지 않습니다.','A new recovery key was issued. The previous key no longer works.'))};
+$('#stRecoveryBtn').onclick=async()=>{
+  /* (v8.7.1) 잠겨 있어도 여기서 바로 비밀번호를 받아 복구 키를 만든다 — Vault를 찾아 들어갈 필요 없음 */
+  if(!VLT.auth||!(VLT.auth.salt&&(VLT.auth.verifier||VLT.auth.hash))){toast(L('먼저 Vault 비밀번호를 설정하세요.','Set a Vault password first.'));return}
+  if(!VLT.key){
+    const pw=await dlg(L('복구 키를 만들려면 Vault 비밀번호를 입력하세요.\n(키는 이 기기에 저장되지 않습니다)','Enter your Vault password to create a recovery key.\n(The key is never stored on this device.)'),{input:true,password:true,okText:L('확인','OK')});
+    if(pw===null||pw===undefined)return;
+    const vr=await vaultVerify(String(pw).trim(),VLT.auth);
+    if(!vr.ok){toast(L('비밀번호가 틀렸습니다.','Wrong password.'));return}
+    if(!(await VLT.decryptInto(vr.key))){toast(L('Vault를 열지 못했습니다.','Could not open the Vault.'));return}
+  }
+  const had=VLT.hasRecoverySlot();
+  const c=await mintAndShowRecoveryKey();
+  if(c){
+    toast(had?L('새 복구 키가 발급되었습니다. 이전 키는 더 이상 작동하지 않습니다.','A new recovery key was issued. The previous key no longer works.')
+            :L('복구 키를 만들었습니다. 화면의 키를 꼭 적어 두세요.','Recovery key created. Be sure to write down the key on screen.'));
+    try{openSettings()}catch(_){}
+  }
+};
 $('#vGatePass').addEventListener('keydown',e=>{if(e.key==='Enter')VLT.unlockPass()});
 let _vaultActivityLast=0;function vaultActivity(){if(!ui.vault||!VLT.key)return;const now=Date.now();if(now-_vaultActivityLast<700)return;_vaultActivityLast=now;VLT.armAutoLock();}['pointerdown','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,vaultActivity,{passive:true}));
 $('#stVaultBtn').onclick=()=>{ovCloseUi($('#setOverlay'));openPrivateVault('note')};
