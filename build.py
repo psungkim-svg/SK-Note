@@ -41,25 +41,37 @@ def main() -> int:
     css = css_m.group(1)
     css_min = run([str(NODE_MODULES / ".bin/esbuild"), "--loader=css", "--minify"], css)
 
-    # inline JS (there is exactly one inline <script>)
-    js_m = re.search(r"<script>(.*?)</script>", html, re.S)
-    js = js_m.group(1)
+    # inline JS blocks — v8.7.6-r2 부터 2개(먹통 자동복구 + 본 앱). 각각 따로 최소화한다.
+    js_blocks = re.findall(r"<script>(.*?)</script>", html, re.S)
     # NOTE: --toplevel is deliberately NOT used: the app is a single inline script whose
     # top-level names are its API (APP_VER, render(), save(), L() ...). Terser mangles the
     # inner scope instead, which is safe and keeps the public names intact.
-    js_min = run(["node", str(NODE_MODULES / "terser/bin/terser"),
-                  "-c", "-m", "--keep-fnames"], js)
+    js_mins = []
+    for blk in js_blocks:
+        js_mins.append(run(["node", str(NODE_MODULES / "terser/bin/terser"),
+                            "-c", "-m", "--keep-fnames"], blk))
+    js = "\n".join(js_blocks)
+    js_min = "\n".join(js_mins)
 
     out = html
     out = out[:css_m.start(1)] + css_min + out[css_m.end(1):]
-    # re-find script span (offsets shifted)
-    js_m2 = re.search(r"<script>(.*?)</script>", out, re.S)
-    out = out[:js_m2.start(1)] + js_min + out[js_m2.end(1):]
+    # 각 인라인 스크립트를 '모두 찾아' 순서대로 치환 (한 번에 처리)
+    matches = list(re.finditer(r"<script>(.*?)</script>", out, re.S))
+    assert len(matches) == len(js_mins), f"script count mismatch {len(matches)} vs {len(js_mins)}"
+    parts, last = [], 0
+    for m, mn in zip(matches, js_mins):
+        parts.append(out[last:m.start(1)]); parts.append(mn); last = m.end(1)
+    parts.append(out[last:])
+    out = "".join(parts)
 
-    # CSP hash for the minified script
-    digest = hashlib.sha256(js_min.encode("utf-8")).digest()
-    new_hash = "sha256-" + base64.b64encode(digest).decode()
-    old_hash = re.search(r"script-src 'self' '(sha256-[^']+)'", out).group(1)
+    # CSP hashes for ALL minified inline scripts
+    new_hashes = []
+    for mn in js_mins:
+        digest = hashlib.sha256(mn.encode("utf-8")).digest()
+        new_hashes.append("sha256-" + base64.b64encode(digest).decode())
+    new_hash = " ".join("'" + h + "'" for h in new_hashes)
+    m_old = re.search(r"script-src 'self' ((?:'sha256-[^']+'\s*)+)", out)
+    old_hash = m_old.group(1).strip()
     out = out.replace(old_hash, new_hash)
     OUT.write_text(out, encoding="utf-8")
 

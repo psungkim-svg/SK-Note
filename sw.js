@@ -5,7 +5,7 @@
    v8.4: security patches in index.html; cache version raised so the new index.html is precached.
    v8.5: GitHub Pages ready — static assets are precached with ?v=<version> URLs, because GitHub Pages
          sends Cache-Control: max-age=600 for every file. */
-const VERSION = "8.7.6";
+const VERSION = "8.7.6r3";   /* (r3) 깨진 캐시 자동 복구 — sw.js 만 사용 */
 const CACHE = 'SoonNote-v' + VERSION;
 const ASSETS = ['./', './index.html'];
 /* (v8.5) 정적 파일은 버전 쿼리(?v=…)를 붙여 precache 한다. GitHub Pages 는 모든 파일에 Cache-Control: max-age=600 을 주므로,
@@ -17,17 +17,46 @@ const VERSIONED = [
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];
 
+/* ═══ (v8.7.6-r2) 깨진 캐시 자동 복구 ═══
+   배포/다운로드가 중간에 끊기면 캐시에 '잘린 index.html'이 들어갈 수 있다.
+   그 상태로는 앱이 아예 실행되지 않아(먹통) 사용자가 스스로 빠져나올 수 없다.
+   → 설치될 때 캐시를 확인해서 깨져 있으면 즉시 비우고, 새 워커를 바로 활성화한다. */
+async function htmlLooksValid(resp){
+  try{
+    if(!resp)return false;
+    const t=await resp.clone().text();
+    return t.length>200000 && t.indexOf('APP_VER')!==-1 && /<\/html>\s*$/i.test(t);
+  }catch(_){ return false; }
+}
 self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE).then(c =>
-      // 하나가 404여도 나머지는 캐시되도록 개별 처리
-      /* (v7.8.4) 설치 때는 브라우저 HTTP 캐시를 건너뛰고(cache:'reload') 서버에서 새 파일을 받는다 — 호스팅이 Cache-Control 을 길게 주면 옛 index.html 이 새 캐시에 들어가던 문제 방지 */
-      Promise.all(ASSETS.concat(VERSIONED.map(u => u + (u.includes('?') ? '&' : '?') + 'v=' + VERSION))
-        .map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))
-    )
+  e.waitUntil((async()=>{
+    try{
+      const keys=await caches.keys();
+      for(const k of keys){
+        if(!k.startsWith('SoonNote-v'))continue;
+        const c=await caches.open(k);
+        const hit=await c.match('./index.html');
+        if(hit && !(await htmlLooksValid(hit))){
+          /* 깨진 캐시 발견 → 캐시 비우고 즉시 새 워커 활성화 (사용자 확인 없이) */
+          await caches.delete(k);
+          await self.skipWaiting();
+          return;
+        }
+      }
+    }catch(_){}
+    await DEEP_INSTALL();
+  })());
+});
+async function DEEP_INSTALL(){
+  /* 하나가 404여도 나머지는 캐시되도록 개별 처리.
+     설치 때는 브라우저 HTTP 캐시를 건너뛰고(cache:'reload') 서버에서 새 파일을 받는다. */
+  const c = await caches.open(CACHE);
+  await Promise.all(
+    ASSETS.concat(VERSIONED.map(u => u + (u.includes('?') ? '&' : '?') + 'v=' + VERSION))
+      .map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))
   );
   /* Updates wait for an explicit Upgrade action in Settings. */
-});
+}
 
 self.addEventListener('activate', e => {
   e.waitUntil(
@@ -66,7 +95,12 @@ self.addEventListener('fetch', e => {
        Android PWA 스플래시(큰 아이콘)가 1초 이상 떠 있었다. 이제 첫 화면은 캐시에서 즉시 뜨고,
        새 버전은 다음 실행(또는 앱이 백그라운드로 갈 때 swApplyUpdate)에 반영된다. */
     e.respondWith(
-      caches.match('./index.html').then(hit => {
+      caches.match('./index.html').then(async hit => {
+        /* (r2) 캐시가 깨졌으면 버리고 네트워크에서 새로 받아 캐시를 고친다 */
+        if(hit && !(await htmlLooksValid(hit))){
+          try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('SoonNote-v')).map(k=>caches.delete(k)))}catch(_){}
+          hit=null;
+        }
         const net = fetch(e.request, { cache: 'no-cache' }).then(res => {   /* (v7.8.4) 서버에 항상 재확인 */
           if (res && res.ok) {
             const c1 = res.clone(), c2 = res.clone();

@@ -23,17 +23,21 @@ INDEX = ROOT / "index.html"
 
 
 def inline_script_hash(html: str) -> str:
+    """여러 개의 인라인 스크립트를 모두 허용한다 (v8.7.6-r2: 먹통 자동복구 스크립트 추가됨).
+    CSP meta/헤더에는 각 스크립트의 해시를 모두 나열한다."""
     blocks = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S)
-    if len(blocks) != 1:
-        raise SystemExit(f"expected exactly 1 inline script, found {len(blocks)}")
-    return "sha256-" + base64.b64encode(
-        hashlib.sha256(blocks[0].encode("utf-8")).digest()
-    ).decode()
+    if not blocks:
+        raise SystemExit("no inline script found")
+    hashes = ["sha256-" + base64.b64encode(
+        hashlib.sha256(b.encode("utf-8")).digest()
+    ).decode() for b in blocks]
+    return " ".join("'" + h + "'" for h in hashes)
 
 
 def current_meta_hash(html: str):
-    m = re.search(r"script-src 'self' '(sha256-[^']+)'", html)
-    return m.group(1) if m else None
+    """script-src 에 들어 있는 sha256 해시들을 문자열 그대로 돌려준다."""
+    m = re.search(r"script-src 'self' ((?:'sha256-[^']+'\s*)+)", html)
+    return m.group(1).strip() if m else None
 
 
 def main() -> int:
