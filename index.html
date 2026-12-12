@@ -1,20 +1,16 @@
 <!DOCTYPE html>
 <!--
-  SoonNote  —  V8.7.8
-  V8.7.8 changes  (2026-12-11)  ★ 데이터 보호 (사용자 "이번에는 다 사라졌어")
-   1. [사고 방지] 노트가 '갑자기 전부 비는' 것을 막는다.
-      배포 직후 예전 스크립트가 먼저 실행되면 저장소를 못 읽어 빈 목록으로 시작하고,
-      곧바로 save() 가 그 빈 목록을 저장소에 덮어써서 모든 노트가 사라질 수 있었다.
-      보호 1) save() 앞에서 검사: 저장소에 노트가 있는데 메모리가 비었으면
-              저장하지 않고 저장소에서 그대로 되살린다(render 다시).
-      보호 2) autoSnapshot(): 노트가 0개인 백업은 만들지 않는다.
-              (정작 필요할 때 '노트 0개' 백업만 남는 일 방지)
-   2. [되살리기] 노트가 하나도 없는데 기기에 백업이 남아 있으면 첫 화면에
-      '♻️ 기기에 저장된 백업에서 되살리기' 버튼이 크게 나온다 → 백업 목록 → 보기/복구.
-   3. 자동 버전 갱신(8.7.7) 유지: 서버 버전이 다르면 캐시만 지우고 새로고침.
-      노트 데이터(localStorage·IndexedDB)는 절대 건드리지 않는다.
-   4. 검증: 메모리를 빈 배열로 만들고 save() → 저장소 5개 노트 보존 ✅
-            데이터를 강제로 비우고 새로고침 → 되살리기 버튼 표시 → 백업 14개 노트 복구 가능 ✅
+  SoonNote  —  V8.7.6
+  V8.7.6 changes  (2026-12-11)  ← 사용자가 찾아낸 두 가지 실제 버그
+   1. [버그] 복구 키를 만들 수 없었던 문제.
+      설정 → 복구 키 → 비밀번호 입력 → '거기서 끝', 아무 일도 안 일어났다.
+      원인: issueRecoveryKey() 가 필요로 하는 32바이트 키가 '비밀번호를 설정한 직후'에만
+      메모리에 있었고, vaultVerify() 는 keyBytes 를 돌려주지 않았다.
+      수정: vaultVerify 가 keyBytes 를 함께 돌려주고, 설정 화면에서 그 값을
+      issueRecoveryKey 에 그대로 넘긴다. 실패하면 조용히 넘어가지 않고 알림을 띄운다.
+   2. [보안] 현재 비밀번호를 몰라도 비밀번호를 바꿀 수 있던 문제.
+      예전에는 Vault 가 '잠겨 있을 때만' 현재 비밀번호를 물었다. 수정: 항상 먼저 확인.
+   3. 사진 간격·폴더 여백·하위 폴더 수정은 8.7.4 그대로 포함.
 
   V8.7 changes  (2026-12-11)  ← feature + cleanup release
    1. NEW Vault recovery key (A+B): a key like SOON-7K2Q-9F4M is issued when you
@@ -37,7 +33,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-exmUfXEaMhBgsgc/1dkyQoQLEicEPmGKFQa1vjf8+ts='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-VYV3p5GLsddAKlkVmBASJe/ruwyxoXE4naimkbUmRVM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1545,8 +1541,7 @@ html[data-theme="dark"] .photo-set-add{background:#263e34;color:#e1f1e7;border-c
     </div>
     <div class="appver">
       <div id="stAppName" style="font-size:1.05em;letter-spacing:.02em">SoonNote</div>
-      <div id="stVersion" style="font-size:1.15em;font-weight:800">v8.7.8</div>
-      <div id="stBuildNote" style="font-size:.72em;color:var(--sub);margin-top:.15em">지금 실행 중인 버전입니다</div>
+      <div id="stVersion">v7.11.17</div>
     </div>
     <div class="setsec update-card" id="stUpdateNotice">
       <span id="stUpdateStatus" class="hidden" role="status" aria-live="polite" data-i18n="update_available">A new update is ready.</span>
@@ -1703,7 +1698,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.7.8';
+const APP_VER='8.7.6';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -2359,43 +2354,7 @@ function stripTypeFmt(html){
 /* (v6.1) 저장 실패(용량 초과 등)를 조용히 넘기지 않는다.
    localStorage가 꽉 차면 사용자는 저장된 줄 알고 노트를 잃는다 → 즉시 알리고 자동 정리 시도. */
 let _saveWarned=0;
-/* ══════════ (v8.7.8) 데이터 보호 — '갑자기 전부 비는' 사고 방지 ══════════
-   배포 직후 예전 스크립트가 먼저 실행되면, 저장소를 못 읽어 S.notes=[] 로 시작한 뒤
-   곧바로 save() 를 호출해 '빈 목록'을 저장소에 덮어쓸 수 있다. 사용자에게는
-   "이번에는 다 사라졌어" 로 보인다. 아래 두 겹으로 막는다. */
-function rawStoreCount(key){
-  try{const v=JSON.parse(STORE.getItem(key)||'[]');return Array.isArray(v)?v.filter(x=>x&&!x.deleted).length:0}catch(_){return 0}
-}
-function localBackupHasNotes(){
-  try{const list=localBackups();return list.some(b=>b&&b.data&&Array.isArray(b.data.notes)&&b.data.notes.filter(n=>!n.deleted).length>0)}catch(_){return false}
-}
-let _emptyWarnedAt=0;
-/* (v8.7.8) 노트와 폴더를 '따로' 검사한다. 폴더가 남아 있어도 노트가 통째로 비면 사고다. */
-function wipedNotes(){
-  return S.notes.filter(n=>!n.deleted).length===0 && rawStoreCount(LS.notes)>0;
-}
-function wipedFolders(){
-  return S.folders.filter(f=>!f.deleted).length===0 && rawStoreCount(LS.folders)>0;
-}
-function wouldWipeEverything(){ return wipedNotes()||wipedFolders(); }
-/* 비어버린 쪽만 콕 집어 되살린다 (사용자가 일부러 지운 다른 쪽은 건드리지 않는다) */
-function restoreFromStoreIfWiped(){
-  let did=false;
-  if(wipedNotes()){ try{S.notes=JSON.parse(STORE.getItem(LS.notes))||[];did=true}catch(_){} }
-  if(wipedFolders()){ try{S.folders=JSON.parse(STORE.getItem(LS.folders))||[];did=true}catch(_){} }
-  if(did){ try{render()}catch(_){} }
-  return did;
-}
 function save(){
-  /* (v8.7.8) 사고 차단: 저장소에 노트가 있는데 메모리가 비어 있으면 저장하지 않고 되살린다 */
-  if(wouldWipeEverything()){
-    if(restoreFromStoreIfWiped()){
-      const t=Date.now();
-      if(t-_emptyWarnedAt>8000){_emptyWarnedAt=t;
-        try{toast(L('노트가 비어 보여 저장을 멈췄습니다. 기존 내용을 그대로 되살렸습니다.','Notes looked empty, so the save was blocked and your notes were restored.'))}catch(_){}}
-      return true;
-    }
-  }
   try{
     STORE.setItem(LS.notes,JSON.stringify(S.notes));
     STORE.setItem(LS.folders,JSON.stringify(S.folders));
@@ -2867,26 +2826,6 @@ function render(){
      render() 는 오버레이가 열린 '뒤'에도 호출되므로, 여기서 매번 다시 계산한다. */
   {const fo=$('#folderOverlay');const ovOpen=!!(fo&&(fo.classList.contains('show')||OVS.includes(fo)));
    $('#emptyMsg').classList.toggle('hidden',arr.length>0||ovOpen);}
-  /* (v8.7.8) 노트가 하나도 없는데 기기에 백업이 남아 있으면 '되살리기' 버튼을 노출한다.
-     데이터가 사라진 상황에서 사용자가 스스로 되살릴 수 있게 하는 마지막 안전장치. */
-  try{
-    const em0=$('#emptyMsg');
-    if(em0){
-      const hasBk=arr.length===0&&localBackups().some(b=>b&&b.data&&(b.data.notes||[]).filter(n=>!n.deleted).length>0);
-      const rescue=document.getElementById('skRescueBtn');
-      if(hasBk){
-        if(!rescue){
-          const btn0=document.createElement('button');btn0.id='skRescueBtn';btn0.type='button';
-          btn0.style.cssText='display:block;margin:1.1em auto 0;padding:.75em 1.15em;border-radius:.8em;border:1px solid #c8901a;background:#fff3cd;color:#6b4a12;font:inherit;font-size:.92em;font-weight:800;cursor:pointer';
-          btn0.onclick=()=>{try{openBkList()}catch(_){}};
-          em0.parentNode.insertBefore(btn0,em0.nextSibling);
-        }
-        const b1=document.getElementById('skRescueBtn');
-        b1.textContent=L('♻️ 기기에 저장된 백업에서 되살리기','♻️ Restore from a backup on this device');
-        b1.style.display='block';
-      }else if(rescue){rescue.style.display='none'}
-    }
-  }catch(_){}
   $('#emptyMsg').textContent=ui.trash?tr('Trash is empty (deleted notes are removed after 30 days)','empty_trash'):(ui.search?tr('No results','empty_search'):(ui.folder?tr('No notes in this folder','empty_folder'):tr('Tap ＋ to create your first note','empty_new')));
   arr.forEach(n=>{
     const el=document.createElement('div');el.className='note'+(ui.selected.has(n.id)?' sel':'');
@@ -6275,13 +6214,6 @@ let autoSnapTimer=null;
 function snapSig(){ try{return (S.notes.length+':'+VLT.notes.length+':'+(VLT._blob&&VLT._blob.ct?VLT._blob.ct.slice(-32):'')+':'+[...S.notes,...VLT.notes].reduce((a,n)=>a+(n.updatedAt||0),0))}catch(e){return 'x'} }
 function autoSnapshot(force){
   try{
-    /* (v8.7.8) 빈 백업은 만들지 않는다 — 정작 필요할 때 '노트 0개' 백업만 남는 사고 방지 */
-    const liveNotes=S.notes.filter(n=>!n.deleted).length;
-    if(liveNotes===0&&rawStoreCount(LS.notes)===0&&!localBackupHasNotes())return;
-    if(liveNotes===0&&!localBackupHasNotes()){
-      /* 메모리가 비었는데 저장소에도 없다 → 예전 백업이 유일한 희망. 빈 것으로 덮지 않는다. */
-      return;
-    }
     const sig=snapSig();
     const last=STORE.getItem('sk.snapSig');
     const t=Date.now(), lastT=parseInt(STORE.getItem('sk.snapLast')||'0',10)||0;
@@ -7725,29 +7657,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
      서버의 index.html 에서 APP_VER 를 읽어, 지금 실행 중인 버전과 다르면
      (a) 캐시를 모두 비우고 (b) 곧바로 새로고침한다. 사용자는 아무것도 하지 않아도 된다.
      한 번만 시도한다(무한 새로고침 방지). */
-  async function fetchServerVersion(){
-    try{
-      const r=await fetch('index.html?_v='+Date.now(),{cache:'no-store'});
-      if(!r.ok)return null;
-      const t=await r.text();
-      const m=t.match(/APP_VER\s*=\s*['"]([0-9.]+)['"]/);
-      return m?m[1]:null;
-    }catch(_){return null}
-  }
-  async function ensureFresh(){
-    try{
-      if(sessionStorage.getItem('sk.freshTry')==='1')return;   /* 이번 세션에서 이미 시도함 */
-      const sv=await fetchServerVersion();
-      if(!sv)return;
-      if(sv===String(APP_VER))return;                          /* 이미 최신 */
-      sessionStorage.setItem('sk.freshTry','1');
-      /* 내 캐시만 지우고 새로고침 — 노트 데이터(localStorage·IndexedDB)는 절대 건드리지 않는다 */
-      try{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('SoonNote-v')).map(k=>caches.delete(k)))}catch(_){}
-      try{const reg=await navigator.serviceWorker.getRegistration();if(reg){await reg.update().catch(()=>{})}}catch(_){}
-      location.reload();
-    }catch(_){}
-  }
-  setTimeout(ensureFresh,600);
   const updateText={
     available:()=>L('새 업데이트 버전이 준비되어 있습니다.','A new update is ready.',{es:'Hay una nueva actualización lista.',ja:'新しいアップデートの準備ができました。',zh:'新版本更新已准备就绪。'}),
     check:()=>L('업데이트 확인','Check for updates',{es:'Buscar actualizaciones',ja:'アップデートを確認',zh:'检查更新'}),
