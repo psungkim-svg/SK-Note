@@ -8,12 +8,12 @@
 #
 # ★ CSP hash changed in v8.6.4.19 — the inline script was patched.
 #   Old: sha256-1O1xop1+KBFnm/RJKUp+K+aSaGy6K1ETkecEF/yN/RU=
-#   New: sha256-N2+DgtxGjUTE0Cg+dw0VKS4JbTXE2AJwIUHOIoPKkKU=
+#   New: sha256-o0zPJ9vvMsDgo1XQZu2+SeuQTINUBXRyw3C0G0AKeG0=
 #   If you patch index.html again, recompute with tools/patch_index.py and update
 #   BOTH the <meta> CSP and this header, or the app will not boot on hosts that
 #   send the header (script-src blocks everything, including the app itself).
 
-Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-N2+DgtxGjUTE0Cg+dw0VKS4JbTXE2AJwIUHOIoPKkKU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
+Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-o0zPJ9vvMsDgo1XQZu2+SeuQTINUBXRyw3C0G0AKeG0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
