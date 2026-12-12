@@ -6,6 +6,19 @@
 ```
 <!--
 ═══════════════════════════════════════════════════════════════
+  SoonNote  —  V8.7.8
+  V8.7.8 changes  (2026-12-11)  ★ DATA SAFETY
+   1. save() 가드: wouldWipeEverything() / restoreFromStoreIfWiped()
+      - S.notes·S.folders 가 비어 있는데 sk.notes·sk.folders 에 내용이 있으면
+        저장을 막고 저장소에서 복원 + toast. 배포 직후 구버전 스크립트가 빈 배열을
+        덮어쓰는 사고를 원천 차단.
+   2. autoSnapshot(): 노트 0개 백업을 만들지 않음. (localBackupHasNotes 확인)
+   3. 첫 화면 구조: #emptyMsg 의 형제로 #skRescueBtn 를 조건부 노출
+      (arr.length===0 && localBackups() 중 노트>0 인 백업 존재)
+   4. 테스트: wipetest.js — S.notes=[] 후 save() → stored 14 유지
+               rescuetest.js — sk.notes='[]' 후 reload → 버튼 노출 → 백업목록 14 notes
+
+═══════════════════════════════════════════════════════════════
   SoonNote  —  V8.7.7
   V8.7.7 changes  (2026-12-11)
    1. [ROOT CAUSE] 새 버전이 기기에 반영되지 않던 문제
