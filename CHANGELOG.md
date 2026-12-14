@@ -1,3 +1,10 @@
+# SoonNote v8.7.10
+
+- Corrected the recovery-key instructions in Settings and the built-in Korean/English guide.
+- Bumped the manual revision so existing users receive the corrected guide unless they edited it.
+- Removed dangerous advice to drop/recreate a live notes table; clarified that `schema.sql` is for a new Supabase project only.
+- No changes to note storage, Supabase schema, or sync behavior.
+
 # SoonNote v8.7.9
 
 - The recovery-key button is shown immediately when a key exists; the lock screen tells the user where to enter it.
