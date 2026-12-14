@@ -1,11 +1,13 @@
-# SoonNote v8.7.11
+# SoonNote v8.7.12
 
-## 이번 동기화 수정
-- 휴대폰/PC 동기화를 한 줄로 차례대로 실행해, 겹친 요청이 오래된 내용을 덮는 위험을 줄였습니다.
-- 노트 보내기와 내려받기가 **둘 다 성공한 경우에만 초록색**으로 표시합니다.
-- 폴더 표 읽기나 폴더 올리기가 실패하면 이제 오류를 표시합니다. 예전에는 노트 동기화 성공이 폴더 오류를 가릴 수 있었습니다.
-- 늦게 도착한 오래된 서버 응답이 이미 받은 최신 노트 내용을 덮지 않도록 막았습니다.
+## What changed
+- Reworked the main-screen trash entry (⋮ → Trash) to use the folder-style list with restore/delete actions, a 30-day notice, and remaining days on each item.
+- Removed the trash shortcut from folder-detail headers.
+- Added long-press drag-and-drop to nest existing My Folders folders safely.
+- Added independent Vault note sorting and manual drag order.
+- Unified Vault photo/file actions: no row kebab; long-press opens Rename / Move / Delete / Cancel.
 
-이번 업데이트는 Supabase 데이터베이스 모양을 바꾸지 않습니다. **새 SQL은 필요 없습니다.** 오류에 RLS/권한이 나오면 설정 → 계정·동기화에서 보여 주는 RLS 설정 SQL만 확인하세요. 기존 표를 지우지 마세요.
-
-업로드 전 휴대폰과 PC 양쪽에서 백업을 만들어 두세요. 업로드 순서는 `UPLOAD_TO_GITHUB_KO.md`에 있습니다.
+## Safety / deployment
+- Normal note/folder data stays local-first; Vault remains device-local and is not synced.
+- Existing database schema is unchanged. Do not drop/recreate tables; no new SQL is required.
+- Back up on the phone and PC before updating. Unzip the release and upload/replace its files in the existing GitHub repository, preserving file names and directory structure.

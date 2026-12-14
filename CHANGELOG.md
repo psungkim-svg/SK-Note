@@ -1,3 +1,12 @@
+# SoonNote v8.7.12
+
+- Main-screen ⋮ → Trash now opens the folder-style trash list, with a 30-day retention notice and days remaining on each item. Expired regular folders are purged along with expired notes.
+- Removed the trash shortcut from inside a folder detail page.
+- Normal folders can be nested by long-pressing and dragging one onto another; descendant paths move together and collisions/self-drops are blocked.
+- Added a Vault-only note sort selector (color, recently edited, created, title, manual). Manual order supports long-press drag.
+- Vault file/photo rows no longer show a ⋮ button; long-press opens a consistent Rename / Move / Delete / Cancel menu. Moving a grouped photo moves the group.
+- No database schema change; no SQL migration required.
+
 # SoonNote v8.7.11
 
 - Serialized full sync requests so overlapping login/reconnect/manual syncs do not race.
