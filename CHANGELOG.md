@@ -1,3 +1,11 @@
+# SoonNote v8.7.11
+
+- Serialized full sync requests so overlapping login/reconnect/manual syncs do not race.
+- Green status now requires both upload and download to succeed.
+- Folder table read errors are no longer ignored; folder upload/download failures remain visible instead of being hidden by a successful note pull.
+- Ignore an older server response if a newer server version of that note was already applied.
+- No database schema change; no SQL migration required.
+
 # SoonNote v8.7.10
 
 - Corrected the recovery-key instructions in Settings and the built-in Korean/English guide.

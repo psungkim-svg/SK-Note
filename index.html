@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  SoonNote  —  V8.7.10
+  SoonNote  —  V8.7.11
   V8.7.6 changes  (2026-12-11)  ← 사용자가 찾아낸 두 가지 실제 버그
    1. [버그] 복구 키를 만들 수 없었던 문제.
       설정 → 복구 키 → 비밀번호 입력 → '거기서 끝', 아무 일도 안 일어났다.
@@ -41,7 +41,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-C3VedSW3fjMlUsLWrtmnzypws2h0wTzqRHK6gjt9LJI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-duMaqM+kUlVS161ld3QTjIQGk6+HkpELQ2/IVpDrE0s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1706,7 +1706,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.7.10';
+const APP_VER='8.7.11';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -5299,7 +5299,7 @@ function checkPublicKey(k){
   return{ok:true,msg:''};
 }
 const SYNC={
-  client:null, channel:null, uid:null, session:null, busy:false,
+  client:null, channel:null, uid:null, session:null, busy:false, lastError:'',
   enabled(){return !!(FEATURES&&FEATURES.sync)},   /* (v7.6.1) 기능 스위치 */
   cfg(){return{url:(S.settings.sbUrl||'').trim(),key:(S.settings.sbKey||'').trim()}},
   libOk(){return this.enabled()&&typeof window.supabase!=='undefined'&&!!window.supabase.createClient},
@@ -5373,7 +5373,7 @@ const SYNC={
     if(ev==='PASSWORD_RECOVERY'){ setTimeout(()=>doPasswordRecovery(),200); }
     if(session&&session.user){
       this.uid=session.user.id;
-      this.pushDirty().then(()=>this.pullAll());   // (요청7) 올리고 나서 내려받기
+      syncNow(true);   // Serialize push + pull; do not let a successful pull hide a failed upload.
       try{this.subscribe()}catch(e){/* Realtime 오류여도 push/pull 동기화는 계속됨 */} // (요청7) 실시간이 막혀도 양방향은 보장
     }else{
       this.uid=null;
@@ -5393,6 +5393,7 @@ const SYNC={
     if(!local){S.notes.push(Object.assign(sn,{dirty:false,_srvSeen:this.fp(sn),_srvUp:sn.updatedAt}));return}
     const same=this.fp(local)===this.fp(sn);
     if(local.dirty){ if(!same&&ui.editingId===sn.id&&!ui.vault)edExternalChange(); return }
+    if((Number(sn.updatedAt)||0)<(Number(local._srvUp)||0))return;  /* Ignore an older response that arrived late. */
     if(!same&&ui.editingId===sn.id&&!ui.vault&&ui._edSnap!==undefined&&edSnapshot()!==ui._edSnap){ edExternalChange(); return } /* 입력 중(아직 저장 전) → 덮지 않음 */
     Object.assign(local,sn,{dirty:false,_srvSeen:this.fp(sn),_srvUp:sn.updatedAt});
     if(!same&&ui.editingId===sn.id&&!ui.vault)edRefreshFromNote(local);
@@ -5401,16 +5402,17 @@ const SYNC={
     content:r.content||'',items:r.items||[],pinned:!!r.pinned,remindAt:r.remind_at||0,sortIndex:r.sort_index||0,
     createdAt:r.created_at||0,updatedAt:r.updated_at||0,deleted:!!r.deleted}},
   async pushDirty(){
-    if(!this.enabled())return;   /* (v7.6.1) */
-    const c=this.client; if(!c||!this.session)return;
+    if(!this.enabled())return false;   /* (v7.6.1) */
+    const c=this.client; if(!c||!this.session)return false;
     /* (v6.1) busy면 조용히 건너뛰지 않고 '나중에 다시'를 예약한다.
        예전에는 그냥 return이라 방금 고친 노트가 업로드를 통째로 놓칠 수 있었다. */
-    if(this.busy){ this.pending=true; return; }
+    if(this.busy){ this.pending=true; return false; }
     const dirty=S.notes.filter(n=>n.dirty);
     const folders=S.folders.filter(f=>!f._synced&&!f.deleted);
     const folderDeleteIds=[...new Set([...(S.settings.folderDeletes||[]),...S.folders.filter(f=>f.deleted&&f._syncDelete).map(f=>f.id)])];
-    if(!dirty.length&&!folders.length&&!folderDeleteIds.length){ if(this.session) setStatus('ok'); return }
+    if(!dirty.length&&!folders.length&&!folderDeleteIds.length)return true;
     this.busy=true;setStatus('syncing');
+    let ok=true;
     try{
       if(dirty.length){
         /* (v7.7.1) 올리기 전에 서버의 현재 내용을 한 번 읽어, 내가 마지막으로 본 서버 내용(_srvSeen)과 다르면
@@ -5452,16 +5454,21 @@ const SYNC={
         if(error)throw error;
         folders.forEach(f=>f._synced=true);
       }
-      S.settings.lastSync=Date.now();save();
-      setStatus('ok');
-    }catch(e){ setStatus('err',L('동기화 실패: ','Sync failed: ')+syncHint(e.message||e)) }
+      save();
+    }catch(e){
+      this.lastError=L('동기화 실패: ','Sync failed: ')+syncHint(e.message||e);
+      setStatus('err',this.lastError);
+      ok=false;
+    }
     this.busy=false;
-    if(this.pending){ this.pending=false; setTimeout(()=>this.pushDirty(),400); }
+    if(this.pending){ this.pending=false; setTimeout(()=>syncNow(true),400); }
+    return ok;
   },
   async pullAll(){
-    if(!this.enabled())return;   /* (v7.6.1) */
-    const c=this.client; if(!c||!this.session)return;
+    if(!this.enabled())return false;   /* (v7.6.1) */
+    const c=this.client; if(!c||!this.session)return false;
     this.busy=true;setStatus('syncing');
+    let ok=true;
     try{
       /* (v6.1) ① user_id 필터 — RLS가 잘못 설정돼 있어도 남의 노트를 받지 않는다.
                  ② 증분 pull — 매번 5000건 전체를 받지 않고 마지막 동기화 이후 것만.  */
@@ -5481,6 +5488,7 @@ const SYNC={
         c.from('folders').select('*').eq('user_id',this.uid).limit(500)
       ]);
       if(nr.error)throw nr.error;
+      if(fr.error)throw fr.error;
       const cutoff=Date.now()-30*864e5; let maxUp=S.settings.lastPull||0;
       (nr.data||[]).forEach(r=>{
         if(r.deleted&&r.updated_at<cutoff)return;
@@ -5499,11 +5507,15 @@ const SYNC={
          모든 기기가 전체 테이블을 지우려 들었다. 서버 cron으로 옮기는 것이 이상적. */
       if(Date.now()-(S.settings.lastPurge||0)>864e5){ S.settings.lastPurge=Date.now(); c.from('notes').delete().eq('user_id',this.uid).eq('deleted',true).lt('updated_at',cutoff).then(()=>{},()=>{}); }   /* (v7.7.7) 30일 지난 휴지통 정리는 하루 1회만 */
       S.settings.lastPull=maxUp;S.settings.lastPullUid=this.uid;   /* (v7.7.1) 서버에서 받은 updated_at 최대값 / (v7.7.7) 계정별 커서 */
-      S.settings.lastSync=Date.now();save();scheduleReminders();
+      save();scheduleReminders();
       if(!$('#edOverlay').classList.contains('show')){render();refreshFolderPage();}
-      setStatus('ok');
-    }catch(e){ setStatus('err',L('불러오기 실패: ','Load failed: ')+syncHint(e.message||e)) }
+    }catch(e){
+      this.lastError=L('불러오기 실패: ','Load failed: ')+syncHint(e.message||e);
+      setStatus('err',this.lastError);
+      ok=false;
+    }
     this.busy=false;
+    return ok;
   },
   subscribe(){
     const c=this.client; if(!c||this.channel)return;
@@ -5560,17 +5572,29 @@ const SYNC={
   }
 };
 let syncTimer=null;
-function syncSoon(){if(!SYNC.enabled())return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>SYNC.pushDirty(),2500)}
+function syncSoon(){if(!SYNC.enabled())return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(true),2500)}
 /* (요청7) 올리기+내려받기 둘 다 하는 완전 동기화
    (v6.1) 화면 켜기/포커스/온라인/타이머가 동시에 겹쳐 3~4번 도는 문제 → 디바운스 */
-let _lastFullSync=0,_syncRunning=false;
+let _lastFullSync=0,_syncPromise=null,_syncQueued=false;
 async function syncNow(force){
-  if(!SYNC.enabled()||!SYNC.session)return;
+  if(!SYNC.enabled()||!SYNC.session)return false;
   const now=Date.now();
-  if(!force && (_syncRunning || now-_lastFullSync<5000))return;   // 5초 안에는 한 번만
-  _syncRunning=true; _lastFullSync=now;
-  try{ await SYNC.pushDirty(); await SYNC.pullAll(); }
-  finally{ _syncRunning=false; }
+  if(_syncPromise){_syncQueued=true;return _syncPromise;}
+  if(!force&&now-_lastFullSync<5000)return true;   // skip duplicate timer ticks within 5 seconds
+  _lastFullSync=now;
+  _syncPromise=(async()=>{
+    let overall=true;
+    do{
+      _syncQueued=false;SYNC.lastError='';setStatus('syncing');
+      const pushed=await SYNC.pushDirty();
+      const pulled=await SYNC.pullAll();
+      overall=!!(pushed&&pulled);
+      if(overall){S.settings.lastSync=Date.now();save();setStatus('ok');}
+      else setStatus('err',SYNC.lastError||L('동기화 일부가 실패했습니다.','Part of sync failed.'));
+    }while(_syncQueued);
+    return overall;
+  })();
+  try{return await _syncPromise;}finally{_syncPromise=null;}
 }
 /* ══════════ (v6.2 요청6) 동기화 표시등 ══════════
    [문제] 예전에는 색이 거의 바뀌지 않아 '작동 안 한다'고 느껴졌다. 원인 두 가지:
@@ -5825,7 +5849,7 @@ $('#acLogout').onclick=async()=>{
   if(SYNC.client)await SYNC.client.auth.signOut();
   SYNC.reset();updateAccountUI();setStatus('',L('미로그인','Not signed in'));toast(L('로그아웃했습니다','Signed out'));
 };
-$('#acSyncNow').onclick=async()=>{ await SYNC.pushDirty(); await SYNC.pullAll(); updateAccountUI(); toast(L('동기화 완료','Sync complete')); };
+$('#acSyncNow').onclick=async()=>{ const ok=await syncNow(true); updateAccountUI(); toast(ok?L('동기화 완료','Sync complete'):(SYNC.lastError||L('동기화에 실패했습니다. 동그라미를 눌러 원인을 확인하세요.','Sync failed. Tap the dot to see why.'))); };
 $('#acDiag').onclick=async()=>{
   const st=$('#acAuthStat');st.style.whiteSpace='pre-line';
   if(!SYNC.session){st.textContent=L('❌ 로그인되어 있지 않습니다.','❌ Not signed in.');return}
