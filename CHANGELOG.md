@@ -1,3 +1,11 @@
+# SoonNote v8.7.9
+
+- The recovery-key button is shown immediately when a key exists; the lock screen tells the user where to enter it.
+- A valid recovery key now opens the Vault and offers a two-entry flow to set a new Vault password without the forgotten password.
+- The password reset re-encrypts the Vault with the new password and issues a fresh recovery key; the old key is no longer valid.
+- Canceling the new-password prompts leaves the recovered Vault open and does not change its password.
+- Account email reset remains for the Supabase sync account only; Vault recovery stays end-to-end and uses the recovery key.
+
 # SoonNote v8.7.8
 
 - Recovery-key creation now asks for the current Vault password every time, including when the Vault is already unlocked. Replacing a key clearly warns that the old one stops working.

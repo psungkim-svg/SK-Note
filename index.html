@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  SoonNote  —  V8.7.8
+  SoonNote  —  V8.7.9
   V8.7.6 changes  (2026-12-11)  ← 사용자가 찾아낸 두 가지 실제 버그
    1. [버그] 복구 키를 만들 수 없었던 문제.
       설정 → 복구 키 → 비밀번호 입력 → '거기서 끝', 아무 일도 안 일어났다.
@@ -41,7 +41,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-UfyyjgE/WFWNtqVlWKNHQR08dJCdEr1s3ZyoWAoH4d4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-AAJTLHFak0JWow2MJd392F5QGp6T5y7iN9dP7zOhuJI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1706,7 +1706,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.7.8';
+const APP_VER='8.7.9';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -6541,11 +6541,11 @@ let vGateShow=false;   /* (v7.8.7 ③) 표시/숨김 — 화면 표시만 바뀌
 /* (v8.7) 잠금 화면: 5회 실패 전에는 '잊으셨나요?' 링크를 숨긴다(오입력 방지). */
 function vGateRefreshForgot(){
   const b=$('#vForgot');if(!b)return;
-  const left=Math.max(0,5-(VLT.failCount||0));
-  b.classList.toggle('hidden',left>0);
-  b.textContent=L('비밀번호를 잊으셨나요?','Forgot your password?');
+  const left=Math.max(0,5-(VLT.failCount||0)),hasKey=VLT.hasRecoverySlot();
+  b.classList.toggle('hidden',!hasKey&&left>0);
+  b.textContent=hasKey?L('복구 키로 비밀번호 바꾸기','Use recovery key') : L('비밀번호를 잊으셨나요?','Forgot your password?');
   const n=$('#vGate .vgateNote');
-  if(n)n.textContent=VLT.hasRecoverySlot()?L('비밀번호를 잊어도 복구 키로 다시 열 수 있습니다.','You can reopen with your recovery key if you forget the password.'):L('비밀번호를 잊으면 내용을 되살릴 수 없습니다. 복구 키를 먼저 만들어 두세요.','If you forget the password the content cannot be recovered. Create a recovery key first.');
+  if(n)n.textContent=hasKey?L('복구 키는 이 버튼을 눌러 입력하세요. 비밀번호 입력칸에 넣는 것이 아닙니다.','Enter your recovery key using this button, not in the password box.') : L('비밀번호를 잊으면 내용을 되살릴 수 없습니다. 미리 복구 키를 만들어 두세요.','If you forget the password the content cannot be recovered. Create a recovery key first.');
 }
 /* (v8.7) B안 — 복구 키 카드: 키는 '한 번만' 보여주고 어디에도 저장하지 않는다 */
 function rkShowCard(code,isNew){
@@ -6568,16 +6568,41 @@ function rkShowCard(code,isNew){
     ov.classList.add('show');OVS.push(ov);
   });
 }
-/* (v8.7) A안 — 잠금 화면에서 'Vault만 초기화'까지의 흐름 */
+/* (v8.7.9) Recovery key proves ownership of the old data key, so it may replace a forgotten password. */
+async function setVaultPasswordAfterRecovery(){
+  while(true){
+    const a=await dlg(L('새 Vault 비밀번호를 정하세요 (8자 이상).\n현재 비밀번호를 몰라도 됩니다. 복구 키가 본인 확인을 대신했습니다.','Choose a NEW Vault password (8+ characters).\nYou do not need the old password; the recovery key confirmed it is you.'),{input:true,password:true,okText:L('새 비밀번호','Set new password')});
+    if(a===null||a===undefined)return false;
+    if(a.length<8){toast(L('8자 이상 입력하세요.','Use at least 8 characters.'));continue}
+    const b=await dlg(L('새 비밀번호를 한 번 더 입력하세요:','Enter the new password again:'),{input:true,password:true,okText:L('확인','Confirm')});
+    if(b===null||b===undefined)return false;
+    if(a!==b){toast(L('두 비밀번호가 다릅니다. 다시 입력하세요.','The two passwords do not match. Try again.'));continue}
+    try{
+      await setVaultPin(a,true);
+      const fresh=await mintAndShowRecoveryKey();
+      if(fresh)toast(L('✅ 새 비밀번호를 저장했습니다. 새 복구 키도 적어 두세요. 예전 복구 키는 이제 쓸 수 없습니다.','✅ New password saved. Write down the new recovery key; the old key no longer works.'));
+      else toast(L('새 비밀번호는 저장됐지만 새 복구 키를 만들지 못했습니다. Vault 설정에서 복구 키를 다시 만드세요.','New password saved, but a new recovery key could not be created. Create one in Vault settings.'));
+      return true;
+    }catch(_){toast(L('새 비밀번호를 저장하지 못했습니다. Vault 내용은 그대로입니다.','Could not save the new password. Vault contents are unchanged.'));return false}
+  }
+}
+/* (v8.7.9) A안 — 복구 키로 열고 잊어버린 비밀번호를 새로 정하는 흐름 */
 async function vForgotFlow(){
   const hasSlot=VLT.hasRecoverySlot();
   let code=null;
   if(hasSlot){
-    const v=await dlg(L('복구 키가 있습니다. 복구 키를 입력하면 Vault를 다시 열 수 있습니다.\n(복구 키가 없으면 [Vault만 초기화]를 누르세요 — 비밀번호는 그대로입니다)','A recovery key exists. Enter it to reopen the Vault.\n(If you do not have it, choose [Reset only Vault] — the password stays as it is.)'),{input:true,okText:L('복구 키 입력','Enter key'),noText:L('Vault만 초기화','Reset only Vault')});
+    const v=await dlg(L('복구 키를 아래 입력칸에 넣으세요. Vault 비밀번호 칸에는 넣지 마세요.\n키가 맞으면 새 Vault 비밀번호를 만들 수 있습니다.\n복구 키가 없다면 [Vault만 초기화]를 선택하세요. (예전 Vault 내용은 열 수 없습니다.)','Type your recovery key in this box, not in the Vault password box.\nIf it is correct, you can set a new Vault password.\nWithout a recovery key, choose [Reset only Vault]. (The old Vault contents cannot be opened.)'),{input:true,password:true,okText:L('복구 키 입력','Enter key'),noText:L('Vault만 초기화','Reset only Vault')});
     if(v===undefined)return;                     /* dlgNo / Cancel → nothing */
     if(v!==null&&String(v).trim()){
       const r=await VLT.reopenWithRecoveryKey(v);
-      if(r.ok){toast(L('Vault를 다시 열었습니다','Vault reopened'));const g=$('#vGate');if(OVS.includes(g))ovCloseUi(g);else g.classList.remove('show');VLT.failCount=0;VLT.lockUntil=0;try{STORE.removeItem('sk.vault.rate')}catch(_){}VLT.enter();return}
+      if(r.ok){
+        const g=$('#vGate');if(OVS.includes(g))ovCloseUi(g);else g.classList.remove('show');
+        VLT.failCount=0;VLT.lockUntil=0;try{STORE.removeItem('sk.vault.rate')}catch(_){}
+        const changed=await setVaultPasswordAfterRecovery();
+        VLT.enter();
+        if(!changed)toast(L('Vault를 열었습니다. 비밀번호는 아직 바뀌지 않았습니다. 잊어버린 비밀번호 대신 복구 키로 다시 열 수 있습니다.','Vault opened, but the password was not changed. You can use the recovery key again.'));
+        return;
+      }
       if(r.reason==='none'){toast(L('이 기기에 복구 정보가 없습니다.','No recovery data on this device.'))}
       else{toast(L('복구 키가 맞지 않습니다. 다시 확인하세요.','That recovery key does not match.'))}
       return;
