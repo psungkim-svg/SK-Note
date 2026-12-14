@@ -1,6 +1,14 @@
+# SoonNote v8.8.3
+
+- Removed the duplicate enlarged folder image during long-press dragging; the original folder card follows the finger.
+- Folder trash now includes nested subfolders. Restoring a parent restores the trashed folder tree; permanent deletion removes that tree while keeping notes.
+- Long-pressing a nested folder asks for confirmation. “Yes, move” moves it one level out and carries descendants; “Other actions” opens the folder menu.
+- Smoothed the folder drag-follow motion. The one-level-up drop zone remains removed.
+- No database schema change; no SQL migration required.
+
 # SoonNote v8.8.2
 
-- Removed the unreliable “move up” drag target. Long-pressing a nested folder now asks for confirmation; choosing “Yes, move” moves it one level out, and its descendants follow. Choosing Cancel leaves everything unchanged.
+- Removed the unreliable “move up” drag target. Long-pressing a nested folder asks for confirmation; choosing “Yes, move” moves it one level out, and its descendants follow. Choosing “Other actions” opens the folder menu.
 - Drag-and-drop onto another folder still creates a subfolder.
 - No database schema change; no SQL migration required.
 
