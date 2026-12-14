@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  SoonNote  —  V8.7.6
+  SoonNote  —  V8.7.8
   V8.7.6 changes  (2026-12-11)  ← 사용자가 찾아낸 두 가지 실제 버그
    1. [버그] 복구 키를 만들 수 없었던 문제.
       설정 → 복구 키 → 비밀번호 입력 → '거기서 끝', 아무 일도 안 일어났다.
@@ -41,7 +41,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-N2+DgtxGjUTE0Cg+dw0VKS4JbTXE2AJwIUHOIoPKkKU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-UfyyjgE/WFWNtqVlWKNHQR08dJCdEr1s3ZyoWAoH4d4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -50,7 +50,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="mask-icon" href="icons/icon-maskable-512.png" color="#D7A49A">
 <!-- (v6.1) Supabase 2.45.4 로컬 번들 — 오프라인/버전고정 -->
 <!-- v7.1: local-only Supabase bundle. Deploy this file with the app; no CDN fallback is used. -->
 <script src="vendor/supabase.min.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous" defer></script>
@@ -1524,7 +1523,7 @@ html[data-theme="dark"] .photo-set-add{background:#263e34;color:#e1f1e7;border-c
         <button class="btn" id="stImport" data-i18n="btn_restore">♻️ Restore (saved backups)</button>
       </div>
       <!-- (v8.7.2) 복구 키는 백업/복구 바로 아래에 — 매번 만드는 것이 아니라 '필요할 때 한 번' 만드는 것 -->
-      <div class="setrow" id="stRecoveryRow"><label>🔑 <span id="stRecoveryLabel">복구 키</span></label><span class="hint" id="stRecoveryState" style="flex:1;margin:0 .5em;font-size:.72em;white-space:nowrap"></span><button class="btn" id="stRecoveryBtn" style="flex:none;white-space:nowrap">키 만들기</button></div>
+      <div class="setrow" id="stRecoveryRow"><label>🔑 <span id="stRecoveryLabel">복구 키</span></label><span class="hint" id="stRecoveryState" style="flex:1;margin:0 .5em;font-size:.72em;white-space:nowrap"></span><button class="btn" id="stRecoveryTestBtn" style="flex:none;white-space:nowrap" disabled>키 테스트</button><button class="btn" id="stRecoveryBtn" style="flex:none;white-space:nowrap">키 만들기</button></div>
       <div class="hint" id="stRecoveryHint" style="margin:-.4em 0 .5em">🔑 <b>비밀번호를 잊었을 때</b> Vault를 다시 열 수 있는 열쇠입니다. Vault 비밀번호는 <b>바뀌지 않습니다</b>. 키는 기기에 저장되지 않으니 종이에 적어 두세요. (보통 한 번만 만들면 됩니다)</div>
       <div class="btnrow">
         <button class="btn" id="stExportEn" data-i18n="btn_export_en">📤 Share backup file (to Google Drive, email…)</button>
@@ -1623,6 +1622,7 @@ html[data-theme="dark"] .photo-set-add{background:#263e34;color:#e1f1e7;border-c
     <div class="setrow" style="flex-direction:column;align-items:stretch">
       <input type="password" id="pinNew" placeholder="New password (8+ characters)" data-i18n-ph="pin_new_ph" data-i18n-aria="pin_new_ph" aria-label="New password (8+ characters)" maxlength="128" autocomplete="new-password">
       <input type="password" id="pinNew2" placeholder="Enter again" data-i18n-ph="pin_again_ph" data-i18n-aria="pin_again_ph" aria-label="Enter again" maxlength="128" autocomplete="new-password" style="margin-top:.4em">
+      <div id="pinCurrentHint" class="hint" style="font-size:.7em;line-height:1.35;margin:.45em 0 0"></div>
     </div>
     <div class="btnrow">
       <button class="btn primary" id="pinSave" data-i18n="save">Save</button>
@@ -1706,7 +1706,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.7.6';
+const APP_VER='8.7.8';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -2662,9 +2662,9 @@ function dlg(msg,opt={}){
     const done=v=>{if(done.settled)return;done.settled=true;cleanup();let timer;const finish=()=>{clearTimeout(timer);window.removeEventListener('popstate',finish);res(v)};window.addEventListener('popstate',finish,{once:true});ovCloseUi(ov);timer=setTimeout(finish,500)};
     window.addEventListener('popstate',onBack);
     const esc2=e=>{if(e.key==='Escape')done(opt.input?null:(opt.noText?undefined:false))};   /* noText 가 있으면 Esc = 취소(undefined) */
-    ok.onclick=()=>done(opt.input?inp.value.trim():true);
+    ok.onclick=()=>done(opt.input?(opt.password?inp.value:inp.value.trim()):true);
     $('#dlgNo').onclick=()=>done(opt.input?null:false);
-    inp.onkeydown=e=>{if(e.key==='Enter')done(inp.value.trim())};
+    inp.onkeydown=e=>{if(e.key==='Enter')done(opt.password?inp.value:inp.value.trim())};
     document.addEventListener('keydown',esc2);
     if(opt.input)setTimeout(()=>inp.focus(),60);
   });
@@ -2709,8 +2709,9 @@ async function vaultVerify(pin,auth){
     const bits=new Uint8Array(await pbkdf2Bits(pin,auth.salt,512,iter));
     const ok=eqConst(bytesToHex(bits.slice(0,32)),auth.hash);
     if(!ok){bits.fill(0);return {ok:false};}
-    const key=await keyFromBytes(bits.slice(32,64));bits.fill(0);
-    return {ok:true,key,legacy:false};
+    const keyBytes=bits.slice(32,64);
+    const key=await keyFromBytes(keyBytes);bits.fill(0);
+    return {ok:true,key,keyBytes,legacy:false};
   }
   if(auth&&auth.v===2&&typeof auth.verifier==='string'){
     const d=await vaultDerive(pin,auth.salt,iter);
@@ -5883,6 +5884,8 @@ function openSettings(){
     $('#stRecoveryRow').classList.toggle('hidden',false);
     $('#stRecoveryBtn').textContent=!hasPin?L('비밀번호 먼저','Set password first'):(hasSlot?L('새 키','New key'):L('키 만들기','Create key'));
     $('#stRecoveryBtn').disabled=!hasPin;
+    $('#stRecoveryTestBtn').disabled=!hasSlot;
+    $('#stRecoveryTestBtn').textContent=L('키 테스트','Test key');
     $('#stRecoveryState').textContent=!hasPin?L('비밀번호 먼저','Password first')
       :(hasSlot?L('✅ 있음','✅ Created'):L('아직 없음','Not yet'));
     $('#stRecoveryState').style.color=hasSlot?'var(--ok,#2e7d4f)':'var(--muted,var(--sub))';
@@ -5979,7 +5982,7 @@ $('#setSave').onclick=()=>{ applySettingsFromUI(); toast(tr('Settings saved','to
 $('#setClose').onclick=()=>{ applySettingsFromUI(); ovCloseUi($('#setOverlay')); };
 
 /* Vault 비밀번호 */
-$('#stPinBtn').onclick=()=>{$('#pinNew').value='';$('#pinNew2').value='';ovOpen($('#pinOverlay'))};
+$('#stPinBtn').onclick=()=>{$('#pinNew').value='';$('#pinNew2').value='';$('#pinCurrentHint').textContent=hasVaultPin()?L('저장 버튼을 누르면 다음 창에서 현재 Vault 비밀번호를 확인합니다.','After you tap Save, a separate box will ask for your current Vault password.'):L('처음 설정이라면 현재 비밀번호를 묻지 않습니다.','For first-time setup, there is no current password to enter.');ovOpen($('#pinOverlay'))};
 $('#pinClose').onclick=()=>ovCloseUi($('#pinOverlay'));
 /* ══════════ v7.1 Vault PIN 변경 — 암호문 envelope와 원자적으로 연결 ══════════ */
 function hasVaultPin(){return !!(VLT&&VLT.auth&&VLT.auth.salt&&(VLT.auth.verifier||VLT.auth.hash));}
@@ -7133,7 +7136,7 @@ function docRefs(d){return (d&&Array.isArray(d.files)?d.files:[]).flatMap(f=>Arr
    'Vault만 초기화'로 넘어가고, 초기화 직전에 남겨 둔 암호문 스냅샷을 복구 키로 감싸 보관한다. */
 const RK_ALPH='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function rkWords(bytes){let bits=0,acc=0,out='';for(const b of bytes){acc=(acc<<8)|b;bits+=8;while(bits>=5){out+=RK_ALPH[(acc>>>(bits-5))&31];bits-=5}}if(bits>0)out+=RK_ALPH[(acc<<(5-bits))&31];return out}
-function rkGen(){const b=crypto.getRandomValues(new Uint8Array(5));const w=rkWords(b);return 'SOON-'+w.slice(0,4)+'-'+w.slice(4,8)}
+function rkGen(){const b=crypto.getRandomValues(new Uint8Array(10));const w=rkWords(b);return 'SOON-'+w.match(/.{4}/g).join('-')}
 function rkNorm(s){let t=String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');if(t.startsWith('SOON'))t=t.slice(4);return t.replace(/O/g,'0').replace(/[IL]/g,'1')}
 function b64FromBuf(buf){let bin='';const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=8192)bin+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(bin)}
 /* 복구 슬롯/스냅샷은 localStorage가 우선이지만, 기기 저장소가 지워져도 남도록 IndexedDB에도 사본을 둔다. */
@@ -7141,6 +7144,7 @@ const VR_DB='soonnote-recovery';
 function vrIdb(){return new Promise((res,rej)=>{let r;try{r=indexedDB.open(VR_DB,1)}catch(e){rej(e);return}r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function vrIdbPut(k,v){const db=await vrIdb();return new Promise((res,rej)=>{let tx;try{tx=db.transaction('kv','readwrite');if(v===null)tx.objectStore('kv').delete(k);else tx.objectStore('kv').put(v,k)}catch(e){db.close();rej(e);return}tx.oncomplete=()=>{db.close();res(true)};tx.onerror=tx.onabort=()=>{db.close();rej(tx.error)}})}
 async function vrIdbGet(k){const db=await vrIdb();return new Promise((res,rej)=>{let tx;try{tx=db.transaction('kv','readonly');const rq=tx.objectStore('kv').get(k);rq.onsuccess=()=>{db.close();res(rq.result||null)};rq.onerror=()=>{db.close();rej(rq.error)}}catch(e){db.close();rej(e)}})}
+async function vrGet(k,localKey){let v=null;try{v=JSON.parse(STORE.getItem(localKey)||'null')}catch(_){}if(v)return v;try{return await vrIdbGet(k)}catch(_){return null}}
 async function rkKey(code){const t=rkNorm(code);if(t.length<8)throw new Error('short');const salt=new TextEncoder().encode('SoonNote-Recovery-v8.7');const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(t),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 function docOpenDB(){return new Promise((resolve,reject)=>{let r;try{r=indexedDB.open(DOC_DB,1)}catch(e){reject(e);return}r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(DOC_STORE))r.result.createObjectStore(DOC_STORE)};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('database blocked'))})}
 async function docDB(mode,op){const db=await docOpenDB();return new Promise((resolve,reject)=>{let tx,req;try{tx=db.transaction(DOC_STORE,mode);req=op(tx.objectStore(DOC_STORE))}catch(e){db.close();reject(e);return}tx.oncomplete=()=>{const result=req&&req.result;db.close();resolve(result)};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error('document storage failed'))}})}
@@ -7280,15 +7284,33 @@ const VLT={
     const iv=crypto.getRandomValues(new Uint8Array(12));
     const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},rk,kb);
     const rec={v:1,iv:b64FromBuf(iv),ct:b64FromBuf(new Uint8Array(ct)),at:Date.now()};
-    try{STORE.setItem('sk.vr.rec',JSON.stringify(rec));}catch(_){}
-    try{await vrIdbPut('rec',rec);}catch(_){}
+    const wrapped=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},rk,new Uint8Array(ct)));
+    const verified=wrapped.length===kb.length&&eqConst(bytesToHex(wrapped),bytesToHex(kb));wrapped.fill(0);
+    if(!verified)throw new Error('recovery self-check failed');
+    let saved=false;
+    try{STORE.setItem('sk.vr.rec',JSON.stringify(rec));saved=true;}catch(_){try{STORE.removeItem('sk.vr.rec')}catch(__){}}
+    try{await vrIdbPut('rec',rec);saved=true;}catch(_){}
+    if(!saved)throw new Error('could not save recovery data on this device');
     try{this._newKeyBytes.fill(0)}catch(_){}
     this._newKeyBytes=null;
     return code;
   },
+  async testRecoveryKey(code){
+    const rec=await vrGet('rec','sk.vr.rec');if(!rec||!rec.iv||!rec.ct)return {ok:false,reason:'none'};
+    let raw;
+    try{const rk=await rkKey(code);raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBuf(rec.iv)},rk,b64ToBuf(rec.ct)));}
+    catch(_){return {ok:false,reason:'wrong'}}
+    if(raw.length!==32){raw.fill(0);return {ok:false,reason:'wrong'}}
+    try{
+      const key=await keyFromBytes(raw);
+      if(this.encrypted&&this._blob)await aesDecrypt(key,this._blob);
+      else if(this.auth)throw new Error('vault data not ready');
+      return {ok:true};
+    }catch(_){return {ok:false,reason:'data'}}
+    finally{raw.fill(0)}
+  },
   async reopenWithRecoveryKey(code){
-    let rec=null;
-    try{rec=JSON.parse(STORE.getItem('sk.vr.rec')||'null')||await vrIdbGet('rec');}catch(_){rec=null}
+    const rec=await vrGet('rec','sk.vr.rec');
     if(!rec||!rec.iv||!rec.ct) return {ok:false,reason:'none'};
     let key;
     try{
@@ -7312,8 +7334,7 @@ const VLT={
     try{await vrIdbPut('snap',rec);}catch(_){}
   },
   async restoreSnapshotWithRecoveryKey(code){
-    let rec=null;
-    try{rec=JSON.parse(STORE.getItem('sk.vr.snap')||'null')||await vrIdbGet('snap');}catch(_){rec=null}
+    const rec=await vrGet('snap','sk.vr.snap');
     if(!rec||!rec.iv||!rec.ct) return {ok:false,reason:'none'};
     let snap;
     try{const rk=await rkKey(code);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBuf(rec.iv)},rk,b64ToBuf(rec.ct));snap=JSON.parse(new TextDecoder().decode(pt));}catch(_){return {ok:false,reason:'wrong'}}
@@ -7433,28 +7454,35 @@ $('#vGate').addEventListener('click',e=>{ if(e.target.id==='vGate'){VLT.pendingT
 $('#vPassBtn').onclick=()=>VLT.unlockPass();
 $('#vForgot').onclick=()=>{vForgotFlow()};
 $('#stRecoveryBtn').onclick=async()=>{
-  /* (v8.7.1) 잠겨 있어도 여기서 바로 비밀번호를 받아 복구 키를 만든다 — Vault를 찾아 들어갈 필요 없음 */
   if(!VLT.auth||!(VLT.auth.salt&&(VLT.auth.verifier||VLT.auth.hash))){toast(L('먼저 Vault 비밀번호를 설정하세요.','Set a Vault password first.'));return}
-  if(!VLT.key){
-    /* (v8.7.4) '새 비밀번호를 만드는 것'으로 오해하지 않도록 문구를 분명히 한다.
-       하는 일은 딱 하나: 지금 쓰는 Vault 비밀번호를 한 번 확인하고 복구 키만 발급. 비밀번호는 그대로. */
-    const pw=await dlg(L('지금 쓰고 있는 Vault 비밀번호를 한 번 입력해 주세요.\n\n· 비밀번호는 바뀌지 않습니다 (그대로 유지)\n· 여기서는 복구 키만 새로 만듭니다','Type your CURRENT Vault password to confirm.\n\n· Your password does NOT change.\n· This only creates a recovery key.'),{input:true,password:true,okText:L('확인','OK')});
-    if(pw===null||pw===undefined)return;
-    const vr=await vaultVerify(String(pw).trim(),VLT.auth);
-    if(!vr.ok){toast(L('비밀번호가 틀렸습니다.','Wrong password.'));return}
-    /* (v8.7.5) 방금 검증한 비밀번호의 32바이트를 복구 키 포장에 그대로 쓴다 */
-    vaultKeyBytesForRecovery=vr.keyBytes||null;
-    if(!(await VLT.decryptInto(vr.key))){toast(L('Vault를 열지 못했습니다.','Could not open the Vault.'));return}
-  }
   const had=VLT.hasRecoverySlot();
+  if(had){
+    const replace=await dlg(L('새 복구 키를 만들면 이전 키는 더 이상 쓸 수 없습니다. 새 키를 만들까요?','A new key replaces the old one. The old key will stop working. Create a new key?'),{okText:L('새 키 만들기','Replace key'),noText:L('취소','Cancel')});
+    if(!replace)return;
+  }
+  const pw=await dlg(L('현재 Vault 비밀번호를 입력해 본인인지 확인합니다.\n비밀번호 자체는 바뀌지 않습니다.','Enter your CURRENT Vault password to confirm it is you.\nYour password itself will not change.'),{input:true,password:true,okText:L('확인','OK')});
+  if(pw===null||pw===undefined)return;
+  const vr=await vaultVerify(String(pw),VLT.auth);
+  if(!vr.ok){toast(L('현재 비밀번호가 틀렸습니다. 아무것도 바꾸지 않았습니다.','Wrong current password. Nothing was changed.'));return}
+  if(!vr.keyBytes||vr.keyBytes.length!==32){toast(L('복구 키를 만들 자료를 얻지 못했습니다. 현재 Vault 비밀번호를 다시 확인해 주세요.','Could not prepare the recovery key. Please check the current Vault password.'));return}
+  vaultKeyBytesForRecovery=vr.keyBytes;
+  if(!VLT.key&&!(await VLT.decryptInto(vr.key))){try{vaultKeyBytesForRecovery.fill(0)}catch(_){}vaultKeyBytesForRecovery=null;toast(L('Vault 내용을 열 수 없습니다. 아무것도 바꾸지 않았습니다.','Could not open the Vault. Nothing was changed.'));return}
   const c=await mintAndShowRecoveryKey(vaultKeyBytesForRecovery);
   try{if(vaultKeyBytesForRecovery)vaultKeyBytesForRecovery.fill(0)}catch(_){}
   vaultKeyBytesForRecovery=null;
   if(c){
-    toast(had?L('새 복구 키를 만들었습니다. 비밀번호는 그대로입니다. 이전 키는 이제 안 됩니다.','New recovery key created. Your password is unchanged; the old key no longer works.')
-            :L('복구 키를 만들었습니다. 비밀번호는 그대로입니다. 화면의 키를 꼭 적어 두세요.','Recovery key created. Your password is unchanged. Write the key down.'));
+    toast(had?L('새 복구 키를 만들고 확인했습니다. 이전 키는 더 이상 쓸 수 없습니다.','New key created and checked. The old key no longer works.')
+            :L('복구 키를 만들고 확인했습니다. 화면의 키를 적어 두세요.','Recovery key created and checked. Write down the key shown on screen.'));
     try{openSettings()}catch(_){}
   }
+};
+$('#stRecoveryTestBtn').onclick=async()=>{
+  const code=await dlg(L('적어 둔 복구 키를 입력하면, Vault를 잠그지 않고 확인합니다.','Enter your saved recovery key. This checks it without locking your Vault.'),{input:true,password:true,okText:L('테스트','Test')});
+  if(code===null||code===undefined)return;
+  const r=await VLT.testRecoveryKey(code);
+  toast(r.ok?L('✅ 복구 키가 맞고 Vault를 열 수 있습니다.','✅ Recovery key is correct and can open this Vault.'):
+        r.reason==='none'?L('복구 자료가 이 기기에 없습니다.','Recovery data is missing on this device.'):
+        L('❌ 키가 틀리거나 Vault 자료와 맞지 않습니다.','❌ The key is wrong or does not match this Vault.'));
 };
 $('#vGatePass').addEventListener('keydown',e=>{if(e.key==='Enter')VLT.unlockPass()});
 let _vaultActivityLast=0;function vaultActivity(){if(!ui.vault||!VLT.key)return;const now=Date.now();if(now-_vaultActivityLast<700)return;_vaultActivityLast=now;VLT.armAutoLock();}['pointerdown','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,vaultActivity,{passive:true}));
@@ -7560,6 +7588,15 @@ render();
 const BOOT_MS=Math.round(performance.now());   /* (v7.11.4) 앱 시작 → 첫 화면까지(ms). 설정 › 데이터 크기에 표시 */
 VLT.init();
 if(S.settings.startScreen==='folders'){setTimeout(()=>{try{openFolderMgr()}catch(_){}},0);}
+/* (v8.7.7) PWA home-screen shortcut: manifest's ?new=note now opens a fresh note. */
+try{
+  const launchUrl=new URL(location.href);
+  if(launchUrl.searchParams.get('new')==='note'){
+    launchUrl.searchParams.delete('new');
+    history.replaceState(history.state,'',launchUrl.pathname+launchUrl.search+launchUrl.hash);
+    setTimeout(()=>{try{const n=newNote('note');openEditor(n.id);}catch(_){}},0);
+  }
+}catch(_){}
 /* (v7.11.7) 앱이 완전히 꺼졌다 켜진 경우: 10분 안이면 떠날 때 열려 있던 일반 노트를 다시 연다 */
 setTimeout(()=>{try{const le=JSON.parse(STORE.getItem('sk.lastEd')||'null');STORE.removeItem('sk.lastEd');
   if(le&&le.id&&Date.now()-(le.at||0)<10*60*1000&&!ui.editingId){const n=S.notes.find(x=>x.id===le.id&&!x.deleted);if(n)openEditor(n.id);}}catch(_){}},0);

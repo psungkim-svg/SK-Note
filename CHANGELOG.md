@@ -1,3 +1,17 @@
+# SoonNote v8.7.8
+
+- Recovery-key creation now asks for the current Vault password every time, including when the Vault is already unlocked. Replacing a key clearly warns that the old one stops working.
+- Added a “Test key” action that verifies the saved recovery key against the encrypted Vault without locking or changing the Vault.
+- Recovery keys generated from this version contain 80 random bits; existing 8-character keys remain accepted.
+- Fixed password dialogs trimming spaces from passwords.
+- Password-change screen now explains that the current password is requested in a separate confirmation box after Save.
+
+# SoonNote v8.7.7
+
+- Fixed the PWA home-screen “New note” shortcut (`?new=note`), which previously opened the app without creating a note.
+- Made the minifier build script find local/nearby Node.js packages or tools on PATH instead of using a hard-coded computer path.
+- No change to the sync account, database, or existing note format.
+
 # SoonNote 변경 이력 / Change history
 
 아래는 앱 화면에 들어 있던 전체 변경 이력입니다. 앱 크기를 줄이기 위해 이 파일로 옮겼습니다.

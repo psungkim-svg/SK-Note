@@ -11,13 +11,18 @@ inline event handler in the markup.
 Usage:  python3 tools/build.py
 Requires: node with esbuild + terser (npm install esbuild terser)
 """
-import base64, hashlib, re, subprocess, sys
+import base64, hashlib, re, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "index.html"
 OUT = ROOT / "index.min.html"
-NODE_MODULES = Path("/home/user/node_modules")
+# Find tools installed beside the release, one folder above it, or on PATH.
+# This avoids relying on a hard-coded path from the original author's computer.
+_candidates = [p / "node_modules" for p in (ROOT, *ROOT.parents)]
+NODE_MODULES = next((p for p in _candidates if (p / ".bin" / "esbuild").exists() and (p / "terser" / "bin" / "terser").exists()), None)
+ESBUILD = str(NODE_MODULES / ".bin" / "esbuild") if NODE_MODULES else shutil.which("esbuild")
+TERSER = str(NODE_MODULES / "terser" / "bin" / "terser") if NODE_MODULES else shutil.which("terser")
 
 def run(cmd, data):
     p = subprocess.run(cmd, input=data.encode("utf-8"), capture_output=True)
@@ -36,10 +41,13 @@ def main() -> int:
     if re.search(r"\son(click|change|input|load|error|submit)\s*=", markup):
         sys.exit("ABORT: inline event handler found — --toplevel is unsafe")
 
+    if not ESBUILD or not TERSER:
+        sys.exit("FAILED: install Node.js packages first: npm install esbuild terser")
+
     # CSS
     css_m = re.search(r"<style>(.*?)</style>", html, re.S)
     css = css_m.group(1)
-    css_min = run([str(NODE_MODULES / ".bin/esbuild"), "--loader=css", "--minify"], css)
+    css_min = run([ESBUILD, "--loader=css", "--minify"], css)
 
     # inline JS (there is exactly one inline <script>)
     js_m = re.search(r"<script>(.*?)</script>", html, re.S)
@@ -47,8 +55,7 @@ def main() -> int:
     # NOTE: --toplevel is deliberately NOT used: the app is a single inline script whose
     # top-level names are its API (APP_VER, render(), save(), L() ...). Terser mangles the
     # inner scope instead, which is safe and keeps the public names intact.
-    js_min = run(["node", str(NODE_MODULES / "terser/bin/terser"),
-                  "-c", "-m", "--keep-fnames"], js)
+    js_min = run(["node", TERSER, "-c", "-m", "--keep-fnames"], js)
 
     out = html
     out = out[:css_m.start(1)] + css_min + out[css_m.end(1):]
