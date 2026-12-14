@@ -1,3 +1,9 @@
+# SoonNote v8.8.2
+
+- Removed the unreliable “move up” drag target. Long-pressing a nested folder now asks for confirmation; choosing “Yes, move” moves it one level out, and its descendants follow. Choosing Cancel leaves everything unchanged.
+- Drag-and-drop onto another folder still creates a subfolder.
+- No database schema change; no SQL migration required.
+
 # SoonNote v8.8.1
 
 - Fixed the “Move outside the parent” drop area flickering and missed drops: its hit zone is now larger and detected from stable screen coordinates, and highlighting no longer shifts it away from the finger.
