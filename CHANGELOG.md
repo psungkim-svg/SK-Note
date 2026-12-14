@@ -1,3 +1,10 @@
+# SoonNote v8.8.1
+
+- Fixed the “Move outside the parent” drop area flickering and missed drops: its hit zone is now larger and detected from stable screen coordinates, and highlighting no longer shifts it away from the finger.
+- Clarified the Korean drop label to “상위 폴더 밖으로 이동”.
+- Made the one-level-out folder transition longer and smoother. Child folders and their descendants continue to move together.
+- No database schema change; no SQL migration required.
+
 # SoonNote v8.8
 
 - Smoothed interaction throughout the app with longer easing, clearer pickup feedback, and animated list reflow. Reduced-motion preferences remain respected.
