@@ -1,3 +1,10 @@
+# SoonNote v8.8
+
+- Smoothed interaction throughout the app with longer easing, clearer pickup feedback, and animated list reflow. Reduced-motion preferences remain respected.
+- Folder long-press now visibly lifts the card, follows the finger with a soft ghost, highlights valid drop targets, and animates folder positions after a move.
+- Added a visible “Move one level up” drop zone while dragging a nested folder, so it can be pulled out of its parent without renaming.
+- No database schema change; no SQL migration required.
+
 # SoonNote v8.7.12
 
 - Main-screen ⋮ → Trash now opens the folder-style trash list, with a 30-day retention notice and days remaining on each item. Expired regular folders are purged along with expired notes.
