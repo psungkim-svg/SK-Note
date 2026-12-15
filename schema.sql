@@ -10,7 +10,7 @@
 --   public.notes   id, user_id, folder, color, type, title, content, items (jsonb), pinned,
 --                  locked, sort_index, created_at / updated_at (bigint, epoch milliseconds),
 --                  deleted, remind_at (read by the app, never written)
---   public.folders id, user_id, name, created_at (bigint, epoch milliseconds)
+--   public.folders id, user_id, name, color, created_at (bigint, epoch milliseconds)
 
 create table if not exists public.notes (
   id          text     not null,
@@ -35,6 +35,7 @@ create table if not exists public.folders (
   id          text     not null,
   user_id     uuid     not null default auth.uid() references auth.users(id) on delete cascade,
   name        text     not null default '',
+  color       integer  not null default 0,
   created_at  bigint   not null default (extract(epoch from now()) * 1000)::bigint,
   primary key (user_id, id)
 );

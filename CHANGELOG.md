@@ -1,3 +1,10 @@
+# SoonNote v8.8.4
+
+- Fixed folder deletions not reaching a device that missed the live update: sync now removes stale, already-synced folder copies absent from the server and keeps linked notes visible without a folder.
+- Folder color now syncs between devices, including live updates. Existing Supabase projects need the safe, additive `FOLDER_COLOR_MIGRATION.sql` once; it only adds a nullable column and keeps all current data. Sync the phone first so its existing color choices seed the server.
+- New folders, pending local/offline folders, and local Trash entries are preserved during reconciliation.
+- No Vault data or SQL table is reset or deleted.
+
 # SoonNote v8.8.3
 
 - Removed the duplicate enlarged folder image during long-press dragging; the original folder card follows the finger.
