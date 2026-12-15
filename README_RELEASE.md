@@ -1,17 +1,20 @@
-# SoonNote v8.8.6
+# SoonNote v8.8.5
 
-## Vault 폴더의 노트 보기
-- Vault 폴더 안 노트 화면에 **바둑판 / 목록 / 제목과 내용 미리보기**를 선택하는 메뉴를 추가했습니다.
-- 선택은 Vault 암호화 설정에 저장됩니다. 저장하지 못하면 변경 전 선택으로 되돌립니다.
+## Folder move behavior
+- Long-press a nested folder without dragging to show a confirmation: **Yes, move** moves it one level outside its parent; **Other actions** opens the folder menu. Any child folders move with it.
+- Dragging a folder onto another folder still nests it there. The flaky upward drop zone is removed. The original card follows the finger; there is no enlarged duplicate.
+- Moving a folder to Trash also moves nested folders to Trash. Restoring the parent restores that folder tree. Permanent deletion removes the tree but keeps its notes without a folder.
 
-## 삭제 직후 되돌리기
-- 일반 노트와 일반 폴더는 기존 휴지통으로 보낸 뒤 5초 동안 **되돌리기**를 누를 수 있습니다.
-- Vault 노트·폴더·사진/파일도 삭제 저장이 성공한 뒤 5초 동안 되돌릴 수 있습니다. 되돌리기 저장이 실패하면 실패 안내를 표시하고 성공한 것처럼 처리하지 않습니다.
-- 되돌리기 안내가 사라진 뒤, 앱을 다시 불러온 뒤, 또는 항목을 휴지통에서 영구 삭제한 뒤에는 이 빠른 되돌리기를 사용할 수 없습니다. 일반 휴지통 항목은 기존 복원 기능으로 복원할 수 있습니다.
-- Vault 사진/파일 삭제는 복구에 필요한 암호화 청크를 삭제 순간 제거하지 않고, 안내가 보이는 동안 메타데이터를 되돌립니다. 오래된 백업에 삭제 전 사본이 남을 수도 있습니다.
+## Deployment and safety
+- Back up the phone before updating. Unzip the release and upload/replace its files in the existing GitHub repository, preserving filenames and folder structure.
+- Existing folder IDs and note links are retained. Database schema is unchanged; no new SQL is required.
+- Vault remains device-local and is not synced.
 
-## 배포 및 보관
-- 업데이트 전에 휴대폰 백업을 권장합니다. 백업은 안전을 위한 것이며 데이터를 초기화하라는 뜻이 아닙니다.
-- 이 업데이트에는 데이터베이스 스키마 변경이 없습니다. SQL 실행이나 Vault 초기화는 필요하지 않습니다.
-- Vault는 계속 기기 안에서 암호화되어 저장되며 계정 동기화 대상이 아닙니다.
-- 실제 휴대폰 터치 사용 검증은 수행하지 않았습니다.
+## Folder sync
+- The folder-color column migration was introduced in v8.8.4. If it has already been run, no further SQL is needed. If not, run only `FOLDER_COLOR_MIGRATION.sql` once in the existing project. Do not run `schema.sql` on an existing project.
+- Folder removals now reconcile on devices that missed the live notice. Folder names and colors sync. Existing rows begin with a blank color marker so the first upgraded device can publish its local color choices; sync the phone first.
+
+## Vault display and note moves
+- Vault folder summaries list photos first, then notes.
+- When moving regular notes into Vault, choose **Vault home (no folder)** to put them on the Vault note screen, or choose a Vault folder.
+- No database or Vault migration is required for this update.

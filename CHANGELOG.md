@@ -85,13 +85,6 @@
 - Made the minifier build script find local/nearby Node.js packages or tools on PATH instead of using a hard-coded computer path.
 - No change to the sync account, database, or existing note format.
 
-# SoonNote v8.8.6
-
-- Vault 폴더 안 노트 화면에 바둑판·목록·제목+내용 미리보기 선택을 추가했습니다. 설정은 암호화된 Vault 설정에 저장됩니다.
-- 노트와 일반 폴더는 휴지통으로 보낸 뒤 5초 동안, Vault 폴더 및 Vault 사진/파일은 삭제 직후 5초 동안 되돌리기를 제공합니다. 변경을 저장한 경우에만 버튼이 나오며, 되돌리기 저장이 실패하면 실패 안내를 표시합니다. 사진 원본·암호화 청크는 삭제 동작에서 즉시 제거하지 않아, Vault 사진/파일 삭제는 복구 가능한 메타데이터를 되살리는 방식입니다.
-- 영구 삭제 및 5초 안내가 끝난 뒤에는 이 되돌리기를 제공하지 않습니다. 되돌리기는 앱을 닫거나 화면을 다시 불러오기 전의 같은 세션에서만 가능합니다.
-- Vault는 계속 기기 내 암호화 저장이며 동기화되지 않습니다. 데이터베이스 변경, SQL 실행, Vault 초기화가 필요하지 않습니다.
-
 # SoonNote 변경 이력 / Change history
 
 아래는 앱 화면에 들어 있던 전체 변경 이력입니다. 앱 크기를 줄이기 위해 이 파일로 옮겼습니다.
