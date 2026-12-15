@@ -1,3 +1,9 @@
+# SoonNote v8.8.5
+
+- Vault folder summaries now show photo counts before note counts.
+- The cross-store move picker names Vault's no-folder destination clearly as “Vault home (no folder)”; selecting it puts notes on the Vault note screen instead of inside a folder.
+- No storage schema change; existing Vault contents remain untouched.
+
 # SoonNote v8.8.4
 
 - Fixed folder deletions not reaching a device that missed the live update: sync now removes stale, already-synced folder copies absent from the server and keeps linked notes visible without a folder.
