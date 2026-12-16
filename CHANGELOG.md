@@ -1,3 +1,8 @@
+# SoonNote v8.8.10
+
+- Kept Vault note-view choices (Grid, List, Titles + content preview) unchanged. The note sort option “Title” remains in the three-dot menu beside “Vault Folder”.
+- Reduced the Camera, Scan, and Import action bar to 75% of its previous width and aligned it to the left; button height, spacing, and text sizing are unchanged.
+
 # SoonNote v8.8.9
 
 - “Titles + content preview” in Vault now gives note content enough room to remain readable instead of clipped/obscured.

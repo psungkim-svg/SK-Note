@@ -1,4 +1,8 @@
-# SoonNote v8.8.9
+# SoonNote v8.8.10
+
+## 이번 수정
+- Vault의 Grid / List / Titles + content preview 보기 옵션은 유지했습니다. 노트 정렬의 “제목순”은 Vault Folder 옆 ⋮ 메뉴에 있습니다.
+- 촬영·스캔·가져오기 버튼 묶음의 가로 폭을 이전의 75%로 줄이고 왼쪽 정렬했습니다. 높이와 글자 크기는 변경하지 않았습니다.
 
 ## Vault 카드·보기 개선
 - Vault 첫 화면과 Vault 폴더 안에서 보기 방식을 고를 수 있습니다.
