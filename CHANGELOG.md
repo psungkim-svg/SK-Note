@@ -1,3 +1,17 @@
+# SoonNote v8.8.13
+
+- Rechecked and repaired Vault folder nesting: subfolder creation is relative to the open parent (also available from a folder’s ⋮ actions), supports slash-separated paths, and creates a real parent/child hierarchy.
+- Long-press drag now uses explicit touch handling and custom list scrolling so touch scrolling does not cancel the gesture. Vault folder rows show the same picked-up, floating, drop-target, and reflow feedback as regular folders. Descendant/cycle and duplicate moves are rejected.
+- Vault photo/file rows span the available width in card-grid view. Their image tile is slightly larger, and photo/file title plus description stay horizontally aligned on one line.
+- Bottom action order is Import, Camera, Scan; Import is labeled “가져오기” without a plus sign.
+- Removed the unused legacy paper-thumbnail renderer and its old view CSS. The active Grid/List/Titles + content preview options remain available.
+
+# SoonNote v8.8.12
+
+- Vault folder creation now follows the regular folder subfolder rule: create a child relative to its parent, with slash-separated multi-level paths supported.
+- Vault folders can be long-pressed and dragged onto another folder to nest them, with matching pickup, floating, drop-target, and reflow animations. Self/descendant and duplicate-name moves are rejected; linked Vault folder paths and document parents are updated together.
+- Reordered Vault's bottom actions to Import, Camera, Scan. The Import label is now plain “Import” / “가져오기” without a plus sign.
+
 # SoonNote v8.8.11
 
 - Moved Vault note-view choices (Grid, List, Titles + content preview) from the toolbar into the left three-dot menu beside “Vault Folder” (and the corresponding note-list menu inside a Vault folder). The choices and saved setting behavior are unchanged.
