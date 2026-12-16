@@ -1,3 +1,11 @@
+# SoonNote v8.8.9
+
+- “Titles + content preview” in Vault now gives note content enough room to remain readable instead of clipped/obscured.
+- Softened note-title weight in list views in the home screen, folders, and Vault.
+- Moved Vault note sorting into the three-dot menu beside “Vault Folder”; moved Vault folder sorting into the three-dot menu beside “Vault Note”.
+- Replaced Vault note/folder creation toolbar buttons with a circular lower-right plus FAB, matching the home-screen control. In a nested Vault folder, the menu retains a New note action.
+- Preserved encrypted Vault settings and existing Undo behavior; no data/schema change.
+
 # SoonNote v8.8.8
 
 - Vault 노트의 바둑판 보기를 첫 화면 카드와 같은 실제 노트 카드(색상, 제목 막대, 글꼴, 본문 미리보기, 체크리스트 진행 표시)로 바꿨습니다. 미세한 종이 썸네일 대신 읽을 수 있는 카드 내용을 표시합니다. 목록과 제목·내용 보기에도 공통 카드 내용을 사용합니다.
