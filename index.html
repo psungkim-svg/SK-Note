@@ -41,7 +41,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-92LiNugOsHJN6dpa8114bWvNCF9fsPBt3pLDQdxg5VE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-0T/D/CY6mWBjrryUzyxNCE/0K8OxSryvz/ZNqbe6eFc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1796,7 +1796,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.8.14';
+const APP_VER='8.8.15';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -2728,8 +2728,8 @@ window.addEventListener('popstate',()=>{
     if(OVS[OVS.length-1]===$('#vGate')&&previousTabScreen&&previousTabScreen.kind==='folder'){ovCloseTop();restorePreviousTabScreen();return}
     if(OVS[OVS.length-1]===$('#docOverlay')&&!docPreview&&vaultPage==='root'){docClear();privateVaultIntent=false;privateVaultFlow=false;previousTabScreen=null;pendingVaultScreen=null;vaultReturn='note';VLT.exitView();return}
     if(OVS[OVS.length-1]===$('#docOverlay')&&(docPreview||vaultPage!=='root')){docBack();histPush();return}
-    if(OVS[OVS.length-1]===$('#folderOverlay')&&folderHub&&folderHub.page!=='hub'){ folderHubBack(); return }
     if(OVS[OVS.length-1]===$('#folderOverlay')&&previousTabScreen&&previousTabScreen.kind==='vault'){ovCloseTop();restorePreviousTabScreen();return}
+    if(OVS[OVS.length-1]===$('#folderOverlay')&&folderHub&&folderHub.page!=='hub'){ folderHubBack(); return }
     if(OVS[OVS.length-1]===$('#edOverlay')&&vaultNotePhotoBusy){toast(L('사진 저장이 끝날 때까지 기다려 주세요.','Please wait for photos to save.'));histPush();return}
     ovCloseTop();
     return;
@@ -4874,7 +4874,7 @@ function showVaultTools(){
   choices.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;select.append(o)});select.value=isNotes?(VLT.settings.sort||'updated'):(VLT.settings.folderSort||'name');select.onchange=async()=>{const key=isNotes?'sort':'folderSort',old=VLT.settings[key];VLT.settings[key]=select.value;select.disabled=true;if(!await VLT.persist()){VLT.settings[key]=old;toast(docText('정렬 설정을 저장하지 못했습니다.','Could not save sort order.'))}ovCloseUi(ov);docPaint()};lab.append(caption,select);box.append(lab)};
  if(vaultPage==='root')addSortControl(true);else if(vaultPage==='folders')addSortControl(false);else{addSortControl(true);addSortControl(false)}
  const actions=[[L('Vault 휴지통','Vault trash'),'trash'],[L('노트 이동','Move notes'),'move']];if(vaultPage==='folder')actions.push([L('새 노트','New note'),'new-note']);actions.push([L('취소','Cancel'),'cancel']);
- for(const [label,act] of actions){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{ovCloseUi(ov);if(act==='cancel')return;if(act==='new-note'){newVaultNote();return}afterVaultHistory(()=>{if(!ui.vault||!VLT.key)return;docClear();histPop();afterVaultHistory(()=>{if(!ui.vault||!VLT.key)return;openFolderMgr();if(act==='trash')openFolderTrash();else openAllNoteSelect()})})};box.append(b)}ov.append(box);ovOpen(ov)
+ for(const [label,act] of actions){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{ovCloseUi(ov);if(act==='cancel')return;if(act==='new-note'){newVaultNote();return}afterVaultHistory(()=>{if(!ui.vault||!VLT.key)return;previousTabScreen={kind:'vault',returnTo:'note',page:vaultPage,path:vaultPath.map(x=>({docId:x.docId||null,noteId:x.noteId||null}))};docClear();histPop();afterVaultHistory(()=>{if(!ui.vault||!VLT.key)return;openFolderMgr();if(act==='trash')openFolderTrash();else openAllNoteSelect()})})};box.append(b)}ov.append(box);ovOpen(ov)
 }
 function showFolderActions(kind,ref){
  let ov=$('#folderActionsOverlay');if(!ov){ov=document.createElement('div');ov.id='folderActionsOverlay';ov.className='overlay folder-actions-overlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ovCloseUi(ov)}}
@@ -4940,8 +4940,7 @@ function attachFolderCardSelection(el,id){
   el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.cancelable)e.preventDefault()},{capture:true,passive:false});
   if(folderHub.fselOn){el.onclick=()=>toggleFolderSel(id);return}
   el.onclick=()=>{if(el._longPressConsumed){el._longPressConsumed=false;return}openFolderDetail(id)};
-  if(!ui.vault)bindFolderMoveGesture(el,id);
-  else bindLongPress(el,()=>{const f=ALL_FOLDERS().find(x=>x.id===id&&!x.deleted);if(f)showFolderActions('normal',f)});
+  bindFolderMoveGesture(el,id);
 }
 /* 기존 폴더는 길게 누른 채 다른 폴더 위에 놓으면 하위 폴더로 이동한다.
    길게 누르기만 하고 움직이지 않으면 기존 폴더 메뉴를 연다. */
@@ -4965,7 +4964,7 @@ function bindFolderMoveGesture(el,id){
   const cleanup=()=>{clearTimeout(timer);timer=0;clearTarget();el.classList.remove('folder-dragging','folder-floating','folder-picked-up','longpress-pending');if(oldStyle===null)el.removeAttribute('style');else el.setAttribute('style',oldStyle);oldStyle=null;pid=null;armed=false;dragging=false};
   const pointTarget=(x,y)=>{const hit=document.elementFromPoint(x,y);return hit&&hit.closest('.fh-folder[data-id],.fd-sub[data-id]')||null};
   const down=e=>{
-    if(ui.vault||folderHub.fselOn||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0)||pid!==null)return;
+    if(folderHub.fselOn||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0)||pid!==null)return;
     pid=e.pointerId;sx=e.clientX;sy=e.clientY;armed=false;dragging=false;target=null;oldStyle=el.getAttribute('style');el._longPressConsumed=false;
     timer=setTimeout(()=>{if(pid!==e.pointerId)return;armed=true;el._longPressConsumed=true;el.classList.add('folder-picked-up','longpress-pending');setTimeout(()=>el.classList.remove('longpress-pending'),230);try{if(navigator.vibrate)navigator.vibrate(16)}catch(_){}},420);
     try{el.setPointerCapture(e.pointerId)}catch(_){}
@@ -4982,7 +4981,7 @@ function bindFolderMoveGesture(el,id){
     const wasArmed=armed,wasDragging=dragging,dest=target&&target.dataset.id;
     cleanup();
     if(wasDragging){if(dest&&dest!==id)moveFolderInto(id,dest);else toast(L('다른 폴더 위에 놓으세요.','Drop onto another folder.'));return}
-    if(wasArmed){const f=ALL_FOLDERS().find(x=>x.id===id&&!x.deleted);if(f&&folderDepth(f)>0)confirmFolderMoveUp(id);else if(f)showFolderActions('normal',f)}
+    if(wasArmed){const f=ALL_FOLDERS().find(x=>x.id===id&&!x.deleted);if(f&&folderDepth(f)>0)confirmFolderMoveUp(id);else if(f)showFolderActions(ui.vault?'vault':'normal',f)}
   };
   const cancel=e=>{if(pid!==null&&e.pointerId===pid)cleanup()};
   el.addEventListener('pointerdown',down,{passive:true});el.addEventListener('pointermove',move,{passive:false});el.addEventListener('pointerup',up,{passive:true});el.addEventListener('pointercancel',cancel,{passive:true});el.addEventListener('lostpointercapture',cancel);
@@ -4992,10 +4991,10 @@ async function confirmFolderMoveUp(id){
  const ok=await dlg(L(`'${folderLeafName(f)}' 폴더를 상위 폴더 밖으로 한 단계 옮길까요?
 안에 있는 하위 폴더도 함께 이동합니다.`,`Move '${folderLeafName(f)}' one level out of its parent?
 Any subfolders inside will move with it.`),{okText:L('예, 이동','Yes, move'),noText:L('다른 작업','Other actions')});
- if(ok)await moveFolderInto(id,'__up__');else if(ui.vault===false&&ALL_FOLDERS().some(x=>x.id===id&&!x.deleted))showFolderActions('normal',ALL_FOLDERS().find(x=>x.id===id&&!x.deleted));
+ if(ok)await moveFolderInto(id,'__up__');else{const f=ALL_FOLDERS().find(x=>x.id===id&&!x.deleted);if(f)showFolderActions(ui.vault?'vault':'normal',f)}
 }
 async function moveFolderInto(sourceId,targetId){
-  if(ui.vault)return;
+  if(ui.vault&&!VLT.key)return;
   const all=ALL_FOLDERS().filter(f=>!f.deleted),source=all.find(f=>f.id===sourceId);if(!source)return;
   const oldPath=folderPathName(source),oldPrefix=oldPath+'/',moveUp=targetId==='__up__';let newPath='';
   if(moveUp){const parts=oldPath.split('/');if(parts.length<2){toast(L('이 폴더는 이미 가장 바깥에 있습니다.','This folder is already at the outermost level.'));return}newPath=cleanFolderPath([...parts.slice(0,-2),parts[parts.length-1]].join('/'));}
@@ -5014,7 +5013,7 @@ async function moveFolderInto(sourceId,targetId){
   const beforeRects=folderRects(),before=replacements.map(([f])=>[f,f.name,f._synced]);
   replacements.forEach(([f,path])=>{f.name=path;f._synced=false});
   if(!await persistFolderState()){before.forEach(([f,name,synced])=>{f.name=name;f._synced=synced});toast(L('폴더 이동을 저장하지 못했습니다. 기존 위치는 그대로입니다.','Could not save the move. The original location is unchanged.'));return}
-  syncSoon();if(moveUp){folderHub.id='';folderHub.select.clear();setFolderHubPage('hub');renderFolderHub()}else if(folderHub.page==='detail')renderFolderDetail();else renderFolderHub();animateFolderReflow(beforeRects);toast(L(moveUp?'폴더를 한 단계 바깥으로 옮겼습니다.':'폴더를 하위 폴더로 이동했습니다.','Folder moved '+(moveUp?'one level up.':'inside the selected folder.')));
+  if(!ui.vault)syncSoon();if(moveUp){folderHub.id='';folderHub.select.clear();setFolderHubPage('hub');renderFolderHub()}else if(folderHub.page==='detail')renderFolderDetail();else renderFolderHub();animateFolderReflow(beforeRects);toast(L(moveUp?'폴더를 한 단계 바깥으로 옮겼습니다.':'폴더를 하위 폴더로 이동했습니다.','Folder moved '+(moveUp?'one level up.':'inside the selected folder.')));
 }
 /* 폴더 상세 노트도 첫 화면과 같은 jitter-tolerant long-press selection 사용 */
 function attachFolderNoteSelection(el,n){
@@ -5039,7 +5038,7 @@ function renderFolderDetail(){const f=folderRaw();if(!f||f.deleted){folderHubBac
      const cnt=NOTES().filter(n=>!n.deleted&&n.folder===k.id).length;
      b.innerHTML='<span class="fd-sub-ico">📁</span><span class="fd-sub-name">'+esc(folderLeafName(k))+'</span><span class="fd-sub-meta">'+esc(L('노트 '+cnt+'개',cnt+' notes'))+'</span><span class="fd-sub-chev">›</span>';
      b.onclick=()=>{if(b._longPressConsumed){b._longPressConsumed=false;return}openFolderDetail(k.id)};
-     if(!ui.vault)bindFolderMoveGesture(b,k.id);
+     bindFolderMoveGesture(b,k.id);
      wrap.append(b);
    });
    g.append(wrap);

@@ -1,3 +1,9 @@
+# SoonNote v8.8.15
+
+- Fixed the actual Vault folder hub drag path: the legacy Vault folder cards had explicitly skipped the shared drag handler, and that handler rejected all Vault sessions. Vault hub cards and detail subfolders now use the same long-press/drop animation and path-based move operation as regular folders; Vault changes stay encrypted and do not sync.
+- Long-press without dragging opens the Vault folder's own action menu. Dropping onto a sibling nests it; moving a nested folder up one level uses the same confirmation flow.
+- Vault Trash / Move Notes tools remember their document-Vault return location; Android Back returns to that Vault view directly instead of walking through the legacy folder hub pages.
+
 # SoonNote v8.8.14
 
 - Isolated the document Vault from the legacy Vault folder hub and note grid: opening it closes any legacy folder overlay, its backdrop is opaque, and leaving Vault returns to ordinary My Note instead of restoring the old Vault home screens.
