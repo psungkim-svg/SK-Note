@@ -41,7 +41,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-MWHhK9npkiNwbbt9jtL8hapzb+z0UcKAhhrZJd+oOkY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-92LiNugOsHJN6dpa8114bWvNCF9fsPBt3pLDQdxg5VE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1294,6 +1294,9 @@ body.undo-visible #toast{bottom:calc(5.5em + env(safe-area-inset-bottom))}
 .vault-sort-label select{width:100%;box-sizing:border-box;padding:.45em .55em;border:1px solid var(--line);border-radius:.55em;background:var(--card);color:var(--text);font:inherit;font-size:1em}
 
 
+/* v8.8.14: opaque Vault document workspace; avoid exposing legacy home screens. */
+#docOverlay{background:var(--card)!important}
+
 /* v8.8.12: Vault folder long-press/drop motion mirrors regular folders. */
 .doc-folder-row.folder-picked-up{z-index:8;transform:scale(1.025);box-shadow:0 8px 22px rgba(40,30,24,.2);transition:transform 180ms cubic-bezier(.18,.89,.32,1),box-shadow 180ms ease}
 .doc-folder-row.folder-dragging{opacity:.26;transform:scale(.94);filter:grayscale(.18)}
@@ -1793,7 +1796,7 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.8.13';
+const APP_VER='8.8.14';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -2723,7 +2726,7 @@ window.addEventListener('popstate',()=>{
   /* 3) 오버레이 한 겹 닫기. 폴더 안에서는 하위 페이지 slot을 먼저 소모(상세→hub 등) */
   if(OVS.length){
     if(OVS[OVS.length-1]===$('#vGate')&&previousTabScreen&&previousTabScreen.kind==='folder'){ovCloseTop();restorePreviousTabScreen();return}
-    if(OVS[OVS.length-1]===$('#docOverlay')&&!docPreview&&vaultPage==='root'&&privateVaultFlow){if(previousTabScreen&&previousTabScreen.kind==='folder'){docClear();privateVaultIntent=false;privateVaultFlow=false;VLT.exitView();restorePreviousTabScreen()}else if(vaultReturn==='folder')docReturnToFolders(false);else{docClear();privateVaultFlow=false;VLT.exitView()}return}
+    if(OVS[OVS.length-1]===$('#docOverlay')&&!docPreview&&vaultPage==='root'){docClear();privateVaultIntent=false;privateVaultFlow=false;previousTabScreen=null;pendingVaultScreen=null;vaultReturn='note';VLT.exitView();return}
     if(OVS[OVS.length-1]===$('#docOverlay')&&(docPreview||vaultPage!=='root')){docBack();histPush();return}
     if(OVS[OVS.length-1]===$('#folderOverlay')&&folderHub&&folderHub.page!=='hub'){ folderHubBack(); return }
     if(OVS[OVS.length-1]===$('#folderOverlay')&&previousTabScreen&&previousTabScreen.kind==='vault'){ovCloseTop();restorePreviousTabScreen();return}
@@ -2750,7 +2753,7 @@ function dlg(msg,opt={}){
     const ov=$('#dlg'),inp=$('#dlgInput'),ok=$('#dlgOk');
     $('#dlgMsg').textContent=msg;
     inp.classList.toggle('hidden',!opt.input);inp.value=opt.def||'';if(opt.input)inp.setAttribute('aria-label',String(msg).replace(/\s+/g,' ').slice(0,120));
-    inp.type=opt.password?'password':'text';
+    inp.type=opt.password?'password':'text';inp.setAttribute('autocomplete',opt.password?'new-password':'off');inp.setAttribute('autocapitalize','off');inp.setAttribute('autocorrect','off');inp.spellcheck=false;
     ok.textContent=opt.okText!==undefined&&opt.okText!==''?opt.okText:L('확인','OK');
     ok.className='btn '+(opt.danger?'danger':'primary');
     const no=$('#dlgNo'); no.textContent=opt.noText||L('취소','Cancel');   /* (v7.8.6) 두 번째 선택지 문구(옵션) */
@@ -6977,13 +6980,13 @@ function docRevoke(){docEpoch++;if(docObserver){docObserver.disconnect();docObse
 const docText=(ko,en)=>L(ko,en);
 function docEncode(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
 function docData(){return VLT.documents&&Array.isArray(VLT.documents.folders)&&Array.isArray(VLT.documents.files)?VLT.documents:(VLT.documents={folders:[],files:[]})}
-function docOpen(){if(!ui.vault||!VLT.key)return;docFolder='';docPreview=false;vaultPage='root';vaultPath=[];applyPendingVaultScreen();docPaint();ovOpen($('#docOverlay'));}
+function docOpen(){if(!ui.vault||!VLT.key)return;if($('#folderOverlay').classList.contains('show'))closeFolderOverlayNow();docFolder='';docPreview=false;vaultPage='root';vaultPath=[];applyPendingVaultScreen();previousTabScreen=null;docPaint();ovOpen($('#docOverlay'));}
 function docClear(){docRevoke();const el=$('#docOverlay');if(!el)return;el.textContent='';const title=document.createElement('span');title.id='docOverlayTitle';title.hidden=true;title.textContent=docText('중요 서류','Important documents');el.append(title);el.classList.remove('show');const i=OVS.indexOf(el);if(i>=0)OVS.splice(i,1);docFolder='';docPreview=false;vaultPage='root';vaultPath=[];}
 function afterVaultHistory(fn){let done=false;const run=()=>{if(done)return;done=true;window.removeEventListener('popstate',run);fn()};if(suppressPops>0){window.addEventListener('popstate',run,{once:true});setTimeout(run,500)}else run()}
 function openPrivateVault(from){vaultReturn=from==='folder'?'folder':'note';closeForNavigation();if(VLT.key&&(!VLT._autoUntil||Date.now()>=VLT._autoUntil))VLT.leave();privateVaultIntent=true;afterVaultHistory(()=>{if(privateVaultIntent){VLT.open();if(!$('#vGate').classList.contains('show')&&!ui.vault)privateVaultIntent=false}})}
 function privateVaultEntered(){if(!privateVaultIntent)return;privateVaultIntent=false;privateVaultFlow=true;afterVaultHistory(()=>{if(ui.vault&&VLT.key&&privateVaultFlow)docOpen()})}
 function docReturnToFolders(consumeHistory){docClear();privateVaultIntent=false;privateVaultFlow=false;if(consumeHistory)histPop();VLT.exitView();afterVaultHistory(()=>{if(previousTabScreen&&previousTabScreen.kind==='folder')restorePreviousTabScreen();else openFolderMgr()})}
-async function docBack(){if(photoDeleteBusy){toast(docText('사진 삭제 저장이 끝날 때까지 기다려 주세요.','Please wait until the photo deletion finishes saving.'));return}if(docPreview){const panel=$('#docOverlay .photo-set-view');if(panel&&!await savePhotoTexts(panel))return;docPreview=false;docPaint();return}if(vaultPage==='folder'){vaultPath.pop();if(vaultPath.length){const ref=currentVaultFolder();docFolder=ref.docId||''}else{vaultPage='folders';docFolder=''}docPaint();return}if(vaultPage==='folders'){vaultPage='root';vaultPath=[];docFolder='';docPaint();return}if(privateVaultFlow){if(vaultReturn==='folder')docReturnToFolders(true);else goMainNote()}else{docClear();histPop()}}
+async function docBack(){if(photoDeleteBusy){toast(docText('사진 저장이 끝날 때까지 기다려 주세요.','Please wait until the photo deletion finishes saving.'));return}if(docPreview){const panel=$('#docOverlay .photo-set-view');if(panel&&!await savePhotoTexts(panel))return;docPreview=false;docPaint();return}if(vaultPage==='folder'){vaultPath.pop();if(vaultPath.length){const ref=currentVaultFolder();docFolder=ref.docId||''}else{vaultPage='folders';docFolder=''}docPaint();return}if(vaultPage==='folders'){vaultPage='root';vaultPath=[];docFolder='';docPaint();return}previousTabScreen=null;pendingVaultScreen=null;privateVaultIntent=false;privateVaultFlow=false;vaultReturn='note';goMainNote()}
 function docButton(text,fn){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=text;b.onclick=fn;return b}
 function docPrettySize(bytes){const n=Number(bytes)||0;return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.ceil(n/1024))+' KB'}
 /* Notes and encrypted photo folders share a view without rewriting old data on unlock. */
@@ -7091,8 +7094,6 @@ function vaultFolderRow(ref,data,parentDocId=''){
  const open=document.createElement('button');open.type='button';open.className='doc-open';open.setAttribute('aria-label',docText('폴더 열기: ','Open folder: ')+ref.name);const icon=document.createElement('span');icon.className='doc-folder-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 48 40" width="42" height="36" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h12l4 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#ffcc56" stroke="#ce9321" stroke-width="2"/></svg>';const meta=document.createElement('span');meta.className='doc-meta';const name=document.createElement('strong');name.textContent=ref.name;const sub=document.createElement('small');sub.textContent=vaultFolderSummary(ref,data);open.setAttribute('title',sub.textContent);meta.append(name,sub);open.append(icon,meta);open.onclick=()=>{if(open._longPressConsumed){open._longPressConsumed=false;return}vaultPath.push(ref);vaultPage='folder';docFolder=ref.docId||'';docPaint()};open.addEventListener('contextmenu',e=>e.preventDefault());bindVaultFolderMoveGesture(open,ref);const more=docButton('⋮',()=>showFolderActions('vault',ref));more.className='doc-more';more.setAttribute('aria-label',docText('폴더 옵션: ','Folder options: ')+ref.name);row.append(open,more);return row;
 }
 function vaultNoteText(n){const t=document.createElement('template');t.innerHTML=String(n.content||'');return t.content.textContent||''}
-/* Memory-only Vault note thumbnails: never persist derived image copies or load remote URLs. */
-
 function bindVaultManualSort(open,n){
  let timer=0,pid=null,sx=0,sy=0,armed=false,dragging=false,ghost=null;
  const row=open.closest('.doc-note-row');

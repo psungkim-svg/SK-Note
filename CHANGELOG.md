@@ -1,3 +1,10 @@
+# SoonNote v8.8.14
+
+- Isolated the document Vault from the legacy Vault folder hub and note grid: opening it closes any legacy folder overlay, its backdrop is opaque, and leaving Vault returns to ordinary My Note instead of restoring the old Vault home screens.
+- Simplified document-Vault Back behavior: a subfolder/dialog closes one level at a time; Back at Vault Note root exits cleanly to My Note. A saved previous folder screen is not restored.
+- Disabled browser credential autofill suggestions on ordinary dialog text inputs such as subfolder names.
+- Rechecked Vault folder create/drop handling and the photo-file row layout from v8.8.13.
+
 # SoonNote v8.8.13
 
 - Rechecked and repaired Vault folder nesting: subfolder creation is relative to the open parent (also available from a folder’s ⋮ actions), supports slash-separated paths, and creates a real parent/child hierarchy.
