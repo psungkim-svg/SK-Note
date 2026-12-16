@@ -1,3 +1,8 @@
+# SoonNote v8.8.11
+
+- Moved Vault note-view choices (Grid, List, Titles + content preview) from the toolbar into the left three-dot menu beside “Vault Folder” (and the corresponding note-list menu inside a Vault folder). The choices and saved setting behavior are unchanged.
+- Kept note sorting, including “Title”, in that same menu.
+
 # SoonNote v8.8.10
 
 - Kept Vault note-view choices (Grid, List, Titles + content preview) unchanged. The note sort option “Title” remains in the three-dot menu beside “Vault Folder”.
