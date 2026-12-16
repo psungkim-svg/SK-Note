@@ -1,9 +1,3 @@
-# SoonNote v8.8.12
-
-- Vault folder creation now follows the regular folder subfolder rule: create a child relative to its parent, with slash-separated multi-level paths supported.
-- Vault folders can be long-pressed and dragged onto another folder to nest them, with matching pickup, floating, drop-target, and reflow animations. Self/descendant and duplicate-name moves are rejected; linked Vault folder paths and document parents are updated together.
-- Reordered Vault's bottom actions to Import, Camera, Scan. The Import label is now plain “Import” / “가져오기” without a plus sign.
-
 # SoonNote v8.8.11
 
 - Moved Vault note-view choices (Grid, List, Titles + content preview) from the toolbar into the left three-dot menu beside “Vault Folder” (and the corresponding note-list menu inside a Vault folder). The choices and saved setting behavior are unchanged.
