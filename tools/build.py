@@ -3,10 +3,11 @@
 
 Reads index.html (the readable, annotated original) and writes index.min.html:
   * CSS is minified with esbuild
-  * the inline JS is minified with terser (-c -m --toplevel --keep-fnames)
-  * the CSP sha256 is recomputed for the minified inline script
-The original index.html is never modified. The build refuses to run if it finds an
-inline event handler in the markup.
+  * the inline JS is minified with terser (-c -m --keep-fnames)
+  * source and minified-page CSP hashes are checked separately
+  * source CSP metadata and host-header copies are repaired before building
+Only CSP metadata is changed in index.html; app markup and JavaScript are not rewritten.
+The build refuses to run if it finds an inline event handler in the markup.
 
 Usage:  python3 tools/build.py
 Requires: node with esbuild + terser (npm install esbuild terser)
@@ -30,10 +31,51 @@ def run(cmd, data):
         sys.exit(f"FAILED: {' '.join(cmd)}\n{p.stderr.decode('utf-8', 'ignore')[:2000]}")
     return p.stdout.decode("utf-8")
 
+def csp_hash_for(path: Path) -> str:
+    html = path.read_text(encoding="utf-8")
+    blocks = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S)
+    if len(blocks) != 1:
+        sys.exit(f"FAILED: expected exactly 1 inline script in {path.name}, found {len(blocks)}")
+    digest = hashlib.sha256(blocks[0].encode("utf-8")).digest()
+    return "sha256-" + base64.b64encode(digest).decode()
+
+def declared_csp_hash(path: Path):
+    text = path.read_text(encoding="utf-8")
+    m = re.search(r"script-src 'self' '(sha256-[^']+)'", text)
+    return m.group(1) if m else None
+
+def verify_release_csp() -> None:
+    for path in (SRC, OUT):
+        actual, declared = csp_hash_for(path), declared_csp_hash(path)
+        if actual != declared:
+            sys.exit(f"FAILED: CSP hash mismatch in {path.name}: script={actual}, policy={declared}")
+    source_hash = csp_hash_for(SRC)
+    source_html = SRC.read_text(encoding="utf-8")
+    app_version = re.search(r"const APP_VER=['\"]([^'\"]+)['\"]", source_html)
+    sw_path = ROOT / "sw.js"
+    if not sw_path.exists():
+        sys.exit("FAILED: sw.js is required for a release build")
+    sw_version = re.search(r"const VERSION\s*=\s*['\"]([^'\"]+)['\"]", sw_path.read_text(encoding="utf-8"))
+    if not app_version or not sw_version or app_version.group(1) != sw_version.group(1):
+        sys.exit("FAILED: APP_VER in index.html and VERSION in sw.js must match")
+    for name in ("_headers", "DEPLOYMENT_HEADERS.txt"):
+        path = ROOT / name
+        if path.exists():
+            declared = declared_csp_hash(path)
+            if declared and declared != source_hash:
+                sys.exit(f"FAILED: CSP hash mismatch in {name}: index.html={source_hash}, policy={declared}")
+
 def main() -> int:
+    # Never emit a release from stale CSP metadata. Update the source page and
+    # host-header policies first; this is the hash gate that the 8.8.6 release
+    # previously missed. build.py then writes a separate hash for index.min.html.
+    patcher = ROOT / "tools" / "patch_index.py"
+    if not patcher.exists():
+        sys.exit("FAILED: tools/patch_index.py is required before building")
+    subprocess.run([sys.executable, str(patcher), "--write"], check=True)
     html = SRC.read_text(encoding="utf-8")
 
-    # safety: no inline event handlers in MARKUP (terser --toplevel would break them).
+    # safety: no inline event handlers in MARKUP (they are incompatible with minified bindings).
     # Comments and JS string literals are ignored — only real HTML attributes count.
     markup = re.sub(r"<!--.*?-->", "", html, flags=re.S)
     markup = re.sub(r"<script>.*?</script>", "", markup, flags=re.S)
@@ -69,6 +111,8 @@ def main() -> int:
     old_hash = re.search(r"script-src 'self' '(sha256-[^']+)'", out).group(1)
     out = out.replace(old_hash, new_hash)
     OUT.write_text(out, encoding="utf-8")
+    verify_release_csp()
+    print("CSP gate: source, minified page, and host headers are consistent")
 
     def kb(p): return f"{len(p.read_text(encoding='utf-8').encode('utf-8'))/1024:.0f} KB"
     print(f"CSS  {len(css)/1024:.0f} KB -> {len(css_min)/1024:.0f} KB")

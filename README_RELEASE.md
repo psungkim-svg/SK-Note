@@ -1,20 +1,17 @@
-# SoonNote v8.8.5
+# SoonNote v8.8.7
 
-## Folder move behavior
-- Long-press a nested folder without dragging to show a confirmation: **Yes, move** moves it one level outside its parent; **Other actions** opens the folder menu. Any child folders move with it.
-- Dragging a folder onto another folder still nests it there. The flaky upward drop zone is removed. The original card follows the finger; there is no enlarged duplicate.
-- Moving a folder to Trash also moves nested folders to Trash. Restoring the parent restores that folder tree. Permanent deletion removes the tree but keeps its notes without a folder.
+## Vault 노트 보기
+- Vault의 첫 노트 화면과 폴더 안에서 **바둑판 / 목록 / 제목과 내용 미리보기**를 고를 수 있습니다.
+- 보기 선택은 암호화된 Vault 설정에 저장되며, 저장에 실패하면 이전 설정을 유지합니다.
 
-## Deployment and safety
-- Back up the phone before updating. Unzip the release and upload/replace its files in the existing GitHub repository, preserving filenames and folder structure.
-- Existing folder IDs and note links are retained. Database schema is unchanged; no new SQL is required.
-- Vault remains device-local and is not synced.
+## 삭제 후 되돌리기
+- 일반 노트와 Vault 노트를 휴지통으로 옮기면, 저장 성공 후 5초 동안 **되돌리기** 버튼이 표시됩니다.
+- 일반 폴더와 Vault 폴더, Vault 사진/파일 삭제에도 5초 동안 되돌리기를 제공합니다.
+- 저장 실패 시 되돌리기 버튼을 표시하지 않습니다. 되돌리기 저장에 실패하면 삭제 상태를 유지하고 실패 안내를 표시합니다.
+- 휴지통에서 직접 영구 삭제하거나 자동 정리로 영구 삭제된 항목은 되돌릴 수 없습니다.
 
-## Folder sync
-- The folder-color column migration was introduced in v8.8.4. If it has already been run, no further SQL is needed. If not, run only `FOLDER_COLOR_MIGRATION.sql` once in the existing project. Do not run `schema.sql` on an existing project.
-- Folder removals now reconcile on devices that missed the live notice. Folder names and colors sync. Existing rows begin with a blank color marker so the first upgraded device can publish its local color choices; sync the phone first.
-
-## Vault display and note moves
-- Vault folder summaries list photos first, then notes.
-- When moving regular notes into Vault, choose **Vault home (no folder)** to put them on the Vault note screen, or choose a Vault folder.
-- No database or Vault migration is required for this update.
+## 안전 및 배포
+- 앱 저장 형식과 Vault 암호화 방식은 바꾸지 않았습니다. SQL 실행이나 Vault 초기화가 필요하지 않습니다.
+- Vault는 기기 안에 암호화되어 보관되며 계정 동기화 대상이 아닙니다.
+- `tools/build.py`는 빌드 전 원본 HTML과 호스팅 헤더의 CSP 해시를 자동으로 맞추고, 빌드 후 원본·압축 페이지·헤더가 모두 일치하는지 확인합니다. 앱 버전과 서비스 워커 버전이 다르면 빌드가 중단됩니다.
+- 실제 휴대폰 터치 테스트는 하지 않았습니다. 배포 전 백업을 권장합니다.
