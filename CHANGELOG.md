@@ -1,3 +1,8 @@
+# SoonNote v8.8.19
+
+- On the first launch after a version upgrade, show a one-time update-complete message over the initial screen. New installs do not receive an upgrade notice.
+- Settings now always shows the release date/time directly below the app version in Philadelphia Eastern time: `12/14/2026 12:38:23 EST (필라델피아 기준)`.
+
 # SoonNote v8.8.18
 
 - The blue four-corner crop handles are now available for both Camera and Scan images; they and the edge sliders adjust the rectangular crop before Vault encryption.
