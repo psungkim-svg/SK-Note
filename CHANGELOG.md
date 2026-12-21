@@ -1,3 +1,9 @@
+# SoonNote v8.8.17
+
+- The Vault Scan editor now has four draggable blue corner handles; dragging each corner adjusts the rectangular crop. The edge sliders remain as fine controls.
+- Replaced technical scaling percentages with three plain-language output choices: Original (recommended), Screen/share (long edge up to 1920 px), and Print (300 dpi reference, long edge up to 3600 px/about 12 inches). Smaller originals are not artificially enlarged. Choosing a smaller output asks whether to keep the original resolution; the UI explains the larger file tradeoff.
+- In a Vault folder, the floating + now creates a subfolder under the current folder. New note remains available from the Vault ⋮ tools menu.
+
 # SoonNote v8.8.16
 
 - Added image editing after Vault Camera capture and Scan. Camera keeps the captured framing and offers 25–200% output sizing; Scan also retains manual edge cropping.
