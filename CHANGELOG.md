@@ -1,3 +1,8 @@
+# SoonNote v8.8.18
+
+- The blue four-corner crop handles are now available for both Camera and Scan images; they and the edge sliders adjust the rectangular crop before Vault encryption.
+- Corrected the Vault folder floating + action to create a note in the current folder. Creating a subfolder remains available from the folder actions menu; note creation also remains in the Vault tools menu.
+
 # SoonNote v8.8.17
 
 - The Vault Scan editor now has four draggable blue corner handles; dragging each corner adjusts the rectangular crop. The edge sliders remain as fine controls.
