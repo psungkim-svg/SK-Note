@@ -5,15 +5,18 @@ Reads index.html (the readable, annotated original) and writes index.min.html:
   * CSS is minified with esbuild
   * the inline JS is minified with terser (-c -m --keep-fnames)
   * source and minified-page CSP hashes are checked separately
+  * the Settings update timestamp is stamped in America/New_York time
   * source CSP metadata and host-header copies are repaired before building
-Only CSP metadata is changed in index.html; app markup and JavaScript are not rewritten.
+Only the release timestamp and CSP metadata are changed in index.html; app logic is not rewritten.
 The build refuses to run if it finds an inline event handler in the markup.
 
 Usage:  python3 tools/build.py
 Requires: node with esbuild + terser (npm install esbuild terser)
 """
 import base64, hashlib, re, shutil, subprocess, sys
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "index.html"
@@ -30,6 +33,22 @@ def run(cmd, data):
     if p.returncode != 0:
         sys.exit(f"FAILED: {' '.join(cmd)}\n{p.stderr.decode('utf-8', 'ignore')[:2000]}")
     return p.stdout.decode("utf-8")
+
+def stamp_update_time() -> str:
+    """Stamp the visible release time in Philadelphia's local timezone."""
+    text = SRC.read_text(encoding="utf-8")
+    local = datetime.now(ZoneInfo("America/New_York"))
+    stamp = local.strftime("%m/%d/%Y %H:%M:%S %Z") + " (필라델피아 기준)"
+    updated, count = re.subn(
+        r"const APP_UPDATED_AT=['\"]([^'\"]*)['\"]",
+        lambda _m: "const APP_UPDATED_AT='" + stamp + "'",
+        text,
+        count=1,
+    )
+    if count != 1:
+        sys.exit("FAILED: expected one APP_UPDATED_AT constant in index.html")
+    SRC.write_text(updated, encoding="utf-8")
+    return stamp
 
 def csp_hash_for(path: Path) -> str:
     html = path.read_text(encoding="utf-8")
@@ -66,6 +85,9 @@ def verify_release_csp() -> None:
                 sys.exit(f"FAILED: CSP hash mismatch in {name}: index.html={source_hash}, policy={declared}")
 
 def main() -> int:
+    # Generate the Settings timestamp in the user's requested Philadelphia timezone.
+    release_time = stamp_update_time()
+    print(f"Philadelphia update timestamp: {release_time}")
     # Never emit a release from stale CSP metadata. Update the source page and
     # host-header policies first; this is the hash gate that the 8.8.6 release
     # previously missed. build.py then writes a separate hash for index.min.html.

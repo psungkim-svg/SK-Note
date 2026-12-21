@@ -1,3 +1,9 @@
+# SoonNote v8.8.20
+
+- Corrected the timestamp: the v8.8.19 GitHub commit was recorded at `12/21/2026 12:38:49 EST` (Philadelphia), while the Settings field had incorrectly been hard-coded to December 14.
+- The release build now generates the Settings update timestamp from the build clock in the `America/New_York` timezone, including EST/EDT automatically, so future dates will not be hard-coded from a stale date.
+- Retained the one-time update-complete notice for existing installs and the timestamp directly below the app version.
+
 # SoonNote v8.8.19
 
 - On the first launch after a version upgrade, show a one-time update-complete message over the initial screen. New installs do not receive an upgrade notice.
