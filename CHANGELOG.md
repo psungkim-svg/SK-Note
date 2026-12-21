@@ -1,3 +1,11 @@
+# SoonNote v8.8.16
+
+- Added image editing after Vault Camera capture and Scan. Camera keeps the captured framing and offers 25–200% output sizing; Scan also retains manual edge cropping.
+- When the chosen output is smaller than the original, a prompt offers to restore output dimensions to 100%. This uses interpolation only; it cannot recover lost detail and may increase file size.
+- The floating + inside a Vault folder now creates a new note in that folder; the folder's ⋮ menu still has New subfolder.
+- Reduced the Undo toast window from 10 to 7 seconds.
+- Underline formatting control U now visibly has an underline in the T toolbar.
+
 # SoonNote v8.8.15
 
 - Fixed the actual Vault folder hub drag path: the legacy Vault folder cards had explicitly skipped the shared drag handler, and that handler rejected all Vault sessions. Vault hub cards and detail subfolders now use the same long-press/drop animation and path-based move operation as regular folders; Vault changes stay encrypted and do not sync.
