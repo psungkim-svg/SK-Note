@@ -1,3 +1,9 @@
+# SoonNote v8.8.28
+
+- Extended the folder KB size and three-dot actions to nested My Folder rows and Vault folder lists.
+- Vault folder move now lets users choose another Vault folder or transfer to My Folders. Normal-folder move retains the exact “Vault로 이동” destination label.
+- Kept the prior folder-set spacing and approved separator/icon/title offsets unchanged.
+
 # SoonNote v8.8.27
 
 - Reverted the unintended extra spacing reduction between folder row sets, keeping the approved separator/icon/title positions unchanged.
