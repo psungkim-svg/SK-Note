@@ -1,3 +1,8 @@
+# SoonNote v8.8.22
+
+- My Folders now places each folder title immediately beside its unchanged folder icon and vertically centers the title with the icon.
+- Removed the note-count label from ordinary My Folder cards. Reduced top/bottom card padding and row gaps further so more folders fit on screen (target: 15 where 12 previously fit).
+
 # SoonNote v8.8.21
 
 - My Folders cards keep the existing folder icon and title, place the note count right-aligned on the same row as the title, and remove the modified-date text.
