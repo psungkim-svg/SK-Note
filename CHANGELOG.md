@@ -1,3 +1,8 @@
+# SoonNote v8.8.27
+
+- Reverted the unintended extra spacing reduction between folder row sets, keeping the approved separator/icon/title positions unchanged.
+- Retained the folder size label and three-dot rename/move/delete menu. The move destination list now also offers Vault, another folder, and the top level.
+
 # SoonNote v8.8.26
 
 - Kept the approved separator-to-icon/title offsets and tightened the spacing between folder row sets.

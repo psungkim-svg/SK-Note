@@ -41,7 +41,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-wSPQ8RgVX1xcWDmWAq4ApgnQM+w9DTUzJV9KiAjgaQI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-KGbUuZ4tp3aIVoCMLOanD2mVfupHzOW/EAAJJ9WEimQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1317,11 +1317,10 @@ body.undo-visible #toast{bottom:calc(5.5em + env(safe-area-inset-bottom))}
 #docOverlay .doc-file-row .doc-meta small{flex:.85;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 
 
-/* v8.8.26 — Preserve icon/title offsets; reduce the visual blank after each row-set and add size + overflow menu. */
+/* v8.8.27 — Restore prior row-set spacing; retain menu/size and add Vault as a move destination. */
 #folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s{grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding-top:0!important}
-#folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder{display:grid!important;grid-template-columns:1.8em minmax(0,1fr) auto!important;grid-template-rows:auto!important;column-gap:.4em!important;row-gap:0!important;align-items:start!important;justify-items:stretch!important;min-height:0!important;margin:0 0 -.25em!important;padding:0 .25em!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;text-align:left!important}
+#folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder{display:grid!important;grid-template-columns:1.8em minmax(0,1fr) auto!important;grid-template-rows:auto!important;column-gap:.4em!important;row-gap:0!important;align-items:start!important;justify-items:stretch!important;min-height:0!important;margin:0!important;padding:0 .25em!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;text-align:left!important}
 #folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder .fi{justify-self:center;align-self:start;margin:0}
-#folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder .fi svg.full-folder-icon{display:block;width:1.8em;height:1.5em;overflow:visible}
 #folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder .fn{align-self:start;justify-self:stretch;min-width:0;margin-top:10px;text-align:left;line-height:1.2;transform:none}
 #folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder .fh-folder-tools{display:flex;align-items:center;align-self:start;gap:.28em;margin-top:10px;min-width:0;pointer-events:auto;white-space:nowrap}
 #folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder .fh-folder-size{color:var(--sub);font-size:.62em;line-height:1.2;font-weight:700}
@@ -1810,8 +1809,8 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.8.26';
-const APP_UPDATED_AT='12/24/2026 16:16:37 EST (필라델피아 기준)';
+const APP_VER='8.8.27';
+const APP_UPDATED_AT='12/24/2026 16:40:38 EST (필라델피아 기준)';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -4901,7 +4900,8 @@ function showFolderMovePicker(sourceId){
  const source=ALL_FOLDERS().find(f=>f.id===sourceId&&!f.deleted);if(!source)return;
  let ov=$('#folderMovePicker');if(!ov){ov=document.createElement('div');ov.id='folderMovePicker';ov.className='overlay folder-actions-overlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ovCloseUi(ov)}}
  ov.textContent='';const box=document.createElement('div');box.className='folder-actions-box';box.style.maxHeight='78vh';box.style.overflowY='auto';const title=document.createElement('h2');title.textContent=L('이동할 위치 선택','Choose a destination');box.append(title);
- const add=(label,target)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{ovCloseUi(ov);moveFolderInto(sourceId,target)};box.append(b)};
+ const add=(label,target)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{ovCloseUi(ov);if(target==='__vault__')moveNormalFolderToVaultFromPicker(sourceId);else moveFolderInto(sourceId,target)};box.append(b)};
+ add(L('금고(Vault)로 이동','Move to Vault'),'__vault__');
  add(L('최상위 폴더로 이동','Move to top level'),'__root__');
  ALL_FOLDERS().filter(f=>!f.deleted&&f.id!==sourceId).filter(f=>{const a=folderPathName(source),d=folderPathName(f);return !d.startsWith(a+'/')}).sort((a,b)=>folderPathName(a).localeCompare(folderPathName(b),locale())).forEach(f=>add('📁 '+folderPathName(f),f.id));
  add(L('취소','Cancel'),'__cancel__');ov.append(box);ovOpen(ov)
@@ -4921,6 +4921,14 @@ async function folderAction(kind,ref,act){
   if(act==='delete'){await unifiedFolderMenu(ref,false);return}
   if(act==='move'){await moveVaultFolderToNormal(ref);return}
  }
+}
+async function moveNormalFolderToVaultFromPicker(id){
+ const f=S.folders.find(x=>x.id===id&&!x.deleted);if(!f||ui.vault)return;
+ if(S.notes.some(n=>n.deleted&&n.folder===f.id)){toast(L('이 폴더의 휴지통 노트를 먼저 복원하거나 정리하세요.','Restore or clear this folder’s trashed notes first.'));return}
+ if(!await dlg(L('이 폴더와 노트를 Vault로 옮길까요? 노트의 연결 사진 원본은 기기에 그대로 남을 수 있습니다.','Move this folder and notes to Vault? Linked photo originals may remain on the device.'),{okText:L('Vault로 이동','Move to Vault')}))return;
+ if(VLT.key&&VLT.auth&&VLT._autoUntil>Date.now()){await moveNormalFolderToVault(id);return}
+ if(!hasVaultPin()){toast(L('먼저 Vault를 열어 비밀번호를 설정하세요.','Set up Vault before moving a folder.'));return}
+ if(VLT.key&&VLT._autoUntil<=Date.now())VLT.leave();VLT.pendingTransfer={stage:'folder',folderId:id};VLT.open();
 }
 async function moveNormalFolderToVault(id){
  if(folderActionBusy||ui.vault||!VLT.key)return;folderActionBusy=true;
