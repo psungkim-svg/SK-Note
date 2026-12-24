@@ -1,3 +1,7 @@
+# SoonNote v8.8.24
+
+- Adjusted My Folder row spacing: the folder icon starts 2px below the top separator, and the title starts 20px below it.
+
 # SoonNote v8.8.23
 
 - My Folder is now a single-column repeating list: each row starts with a top separator, followed by the folder icon and title; the extra lower separator is removed.
