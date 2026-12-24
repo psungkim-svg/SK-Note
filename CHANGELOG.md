@@ -1,3 +1,9 @@
+# SoonNote v8.8.26
+
+- Kept the approved separator-to-icon/title offsets and tightened the spacing between folder row sets.
+- Added a right-aligned three-dot folder menu for rename, move, and delete. Move destinations include another folder (nesting) or the top level.
+- Added an estimated per-folder data size in KB immediately to the left of the menu.
+
 # SoonNote v8.8.25
 
 - Reduced top separator-to-icon spacing to 0px and top separator-to-title spacing to 10px in My Folder.
