@@ -1,3 +1,8 @@
+# SoonNote v8.8.23
+
+- My Folder is now a single-column repeating list: each row starts with a top separator, followed by the folder icon and title; the extra lower separator is removed.
+- Set the separator-to-icon top spacing to 5px and placed the title slightly below the icon's vertical center.
+
 # SoonNote v8.8.22
 
 - My Folders now places each folder title immediately beside its unchanged folder icon and vertically centers the title with the icon.

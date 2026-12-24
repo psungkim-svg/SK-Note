@@ -41,7 +41,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-GjQkkVOIlalsN22tbsA2BRajJ72TOQcmxCObNwCA8Fo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-l4RNUDAkUTLTTtZnCXM7FQxV3LzX/8kZkuQEiAMXzpo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1317,12 +1317,11 @@ body.undo-visible #toast{bottom:calc(5.5em + env(safe-area-inset-bottom))}
 #docOverlay .doc-file-row .doc-meta small{flex:.85;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 
 
-/* v8.8.21 — My Folders: keep the existing icon/title, put note count at title's right, remove modified date; vertical card padding reduced by 30%. */
-#folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder{grid-template-rows:auto auto!important;row-gap:.112em!important;padding:.336em .25em!important}
-#folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s{gap:.28em .38em}
-#folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder{grid-template-columns:1.8em minmax(0,1fr)!important;grid-template-rows:auto!important;column-gap:.4em!important;row-gap:0!important;align-items:center!important;justify-items:stretch!important;min-height:0!important;padding:.2em .25em!important}
+/* v8.8.23 — My Folders: repeated single-column rows, top separator only, 5px separator-to-icon spacing; title slightly below icon center. */
+#folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s{grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding-top:0!important}
+#folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder{display:grid!important;grid-template-columns:1.8em minmax(0,1fr)!important;grid-template-rows:auto!important;column-gap:.4em!important;row-gap:0!important;align-items:center!important;justify-items:stretch!important;min-height:0!important;margin:0!important;padding:5px .25em .18em!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;text-align:left!important}
 #folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder .fi{justify-self:center;align-self:center;margin:0}
-#folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder .fn{align-self:center;justify-self:stretch;min-width:0;text-align:left;line-height:1.2}
+#folderOverlay:not(.vault-folder) #fhFolderGrid.view-grid-s .fh-folder .fn{align-self:center;justify-self:stretch;min-width:0;text-align:left;line-height:1.2;transform:translateY(.1em)}
 
 </style>
 </head>
@@ -1805,8 +1804,8 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.8.22';
-const APP_UPDATED_AT='12/24/2026 12:30:50 EST (필라델피아 기준)';
+const APP_VER='8.8.23';
+const APP_UPDATED_AT='12/24/2026 13:37:50 EST (필라델피아 기준)';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
