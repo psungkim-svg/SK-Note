@@ -1,3 +1,8 @@
+# SoonNote v8.8.21
+
+- My Folders cards keep the existing folder icon and title, place the note count right-aligned on the same row as the title, and remove the modified-date text.
+- Reduced each folder card's top and bottom padding by 30%.
+
 # SoonNote v8.8.20
 
 - Corrected the timestamp: the v8.8.19 GitHub commit was recorded at `12/21/2026 12:38:49 EST` (Philadelphia), while the Settings field had incorrectly been hard-coded to December 14.
