@@ -1,3 +1,8 @@
+# SoonNote v8.8.25
+
+- Reduced top separator-to-icon spacing to 0px and top separator-to-title spacing to 10px in My Folder.
+- Removed row bottom padding so successive folder rows sit closer together.
+
 # SoonNote v8.8.24
 
 - Adjusted My Folder row spacing: the folder icon starts 2px below the top separator, and the title starts 20px below it.
