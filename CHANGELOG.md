@@ -1,3 +1,8 @@
+# SoonNote v8.8.30
+
+- Grid cards keep their current title text size while the title band is slightly shorter. Preview text is one point smaller with tighter line spacing; card height is reduced to match.
+- List view title text and row height are scaled to 70% across the home list, folder lists, and Vault notes.
+
 # SoonNote v8.8.29
 
 - Pinned notes now sort ahead of every other note on the first-screen list, regardless of sort mode, date, color, or note type. Unpinning removes the priority immediately.
