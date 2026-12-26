@@ -41,7 +41,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-4OU2syexRk4nkuw4y/YjezlWaR2Mn9LbjzkAyh0Z5JY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-Wr8o6qIqkErJePyUJUW/6uIqJrW8K1UtJwvIWPnEvJ0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- (요구3) 전화기 화면에 딱 맞게 · 자동 확대(핀치 줌 포함) 완전 금지 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f5f2ef">
@@ -1814,8 +1814,8 @@ const STORE=(()=>{try{const t='__cn__';localStorage.setItem(t,'1');localStorage.
    헤더 배지·설정창·서비스워커 캐시 이름이 서로 어긋나면 배포 확인이 무의미해진다.
    ★ 새 버전을 낼 때: 아래 APP_VER 과 sw.js 의 VERSION 을 함께 올린다.            */
 const APP_NAME='SoonNote';
-const APP_VER='8.8.28';
-const APP_UPDATED_AT='12/24/2026 16:57:21 EST (필라델피아 기준)';
+const APP_VER='8.8.29';
+const APP_UPDATED_AT='12/26/2026 09:59:10 EST (필라델피아 기준)';
 /* ══════════ (v7.6.1) 기능 스위치 ══════════
    sync:false 로 바꾸면 동기화(Supabase)가 UI·네트워크·타이머 모두에서 비활성화된다.
    SYNC 객체와 계정 화면 코드는 남아 있되(프리미엄 대비) 어떤 경로도 실행되지 않는다.
@@ -2905,14 +2905,20 @@ function visibleNotes(){
   const sort=curSettings().sort;
   arr.sort((a,b)=>{
     if(ui.trash)return b.updatedAt-a.updatedAt;
+    // Pinned notes always occupy the first slots, before color/title/date/type sorting.
+    const pinOrder=(b.pinned?1:0)-(a.pinned?1:0);if(pinOrder)return pinOrder;
     // (요청4) 색상이 '항상' 최우선. 같은 색이면 최근 저장이 위. (라벤더는 무조건 맨 아래)
     if(sort==='color')return (a.color||0)-(b.color||0)||b.updatedAt-a.updatedAt;
-    if(sort==='updated')return (b.pinned?1:0)-(a.pinned?1:0)||b.updatedAt-a.updatedAt;
-    if(sort==='created')return (b.pinned?1:0)-(a.pinned?1:0)||b.createdAt-a.createdAt;
+    if(sort==='updated')return b.updatedAt-a.updatedAt;
+    if(sort==='created')return b.createdAt-a.createdAt;
     if(sort==='title')return (a.title||'').localeCompare(b.title||'',locale());
-    return (b.pinned?1:0)-(a.pinned?1:0)||(a.sortIndex||0)-(b.sortIndex||0);
+    return (a.sortIndex||0)-(b.sortIndex||0);
   });
   return arr;
+}
+function reorderVisibleNoteTiles(){
+ if(ui.trash)return;const grid=$('#grid');if(!grid)return;const nodes=new Map([...grid.querySelectorAll('.note[data-id]')].map(el=>[el.dataset.id,el]));
+ visibleNotes().forEach(n=>{const el=nodes.get(n.id);if(el)grid.append(el)});
 }
 /* (v7.10.6) 폴더 화면(허브/상세/휴지통)이 열려 있으면 그 자리에서 다시 그린다 — 동기화 수신·설정 변경 직후 사용 */
 function refreshFolderPage(){try{if(!$('#folderOverlay').classList.contains('show')||!folderHub)return;const pg=folderHub.page;if(pg==='hub')renderFolderHub();else if(pg==='detail')renderFolderDetail();else if(pg==='trash')renderFolderTrash();}catch(_){}}
@@ -4580,7 +4586,7 @@ function buildKebab(){
   const m=$('#edMenu');m.innerHTML='';
   const item=(emo,label,fn,cls)=>{const b=document.createElement('button');b.className='menuitem'+(cls?' '+cls:'');
     b.innerHTML=`<span class="emo">${emo}</span> ${label}`;b.onclick=()=>{m.classList.remove('show');histPop();navAfterHistory(()=>fn())};m.append(b)};
-  item('📌',n.pinned?L('고정 해제','Unpin'):L('상단 고정','Pin to top'),async()=>{n.pinned=!n.pinned;n.updatedAt=Date.now();n.dirty=true;schedSave();if(n.pinned)await showPinnedNotification(n);else{await closePinnedNotification(n.id);toast(L('상단 고정을 해제했습니다.','Unpinned.'));}});
+  item('📌',n.pinned?L('고정 해제','Unpin'):L('상단 고정','Pin to top'),async()=>{n.pinned=!n.pinned;n.updatedAt=Date.now();n.dirty=true;schedSave();reorderVisibleNoteTiles();if(n.pinned)await showPinnedNotification(n);else{await closePinnedNotification(n.id);toast(L('상단 고정을 해제했습니다.','Unpinned.'));}});
   item('⏰',L('알림 설정','Reminder'),()=>openRemind(n.id));
   /* (v7.8.0) '이동' 복원 — 편집기를 닫고 선택바 이동과 같은 대상 선택 화면(첫 화면/폴더/Vault)을 연다 */
   item('<svg class="fh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h7m-3-3 3 3-3 3"/></svg>',L('이동','Move'),()=>{const id=n.id;closeEditor();setTimeout(()=>startMoveFlow([id]),80);});

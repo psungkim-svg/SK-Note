@@ -1,3 +1,7 @@
+# SoonNote v8.8.29
+
+- Pinned notes now sort ahead of every other note on the first-screen list, regardless of sort mode, date, color, or note type. Unpinning removes the priority immediately.
+
 # SoonNote v8.8.28
 
 - Extended the folder KB size and three-dot actions to nested My Folder rows and Vault folder lists.
