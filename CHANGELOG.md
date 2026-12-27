@@ -1,3 +1,7 @@
+# SoonNote v8.8.32
+
+- Slightly shortened grid-view note cards while retaining the four-line clamp, preventing the top of a fifth line from showing across home, folder, and Vault notes.
+
 # SoonNote v8.8.31
 
 - Grid-view note previews now show up to four lines instead of three across home, folder, and Vault notes; card height was increased to fit the additional line.
