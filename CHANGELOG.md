@@ -1,3 +1,7 @@
+# SoonNote v8.8.31
+
+- Grid-view note previews now show up to four lines instead of three across home, folder, and Vault notes; card height was increased to fit the additional line.
+
 # SoonNote v8.8.30
 
 - Grid cards keep their current title text size while the title band is slightly shorter. Preview text is one point smaller with tighter line spacing; card height is reduced to match.
