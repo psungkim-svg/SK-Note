@@ -1,3 +1,8 @@
+# SoonNote v8.8.33
+
+- Added 30-minute and 1-hour options to Vault auto-lock settings in both Settings and the Vault screen.
+- Kept the selected duration valid through settings migration, validation, persistence, and timer setup.
+
 # SoonNote v8.8.32
 
 - Slightly shortened grid-view note cards while retaining the four-line clamp, preventing the top of a fifth line from showing across home, folder, and Vault notes.
